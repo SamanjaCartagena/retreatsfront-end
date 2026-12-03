@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Link } from "react-router-dom";
 import { ArrowRight, Bath, BedDouble, Expand,} from "lucide-react";
 
-const PreviewCard = ({image,title,type, location, price, link}) => (
+const PreviewCard = ({image,title,type, location, price, link, month, year}) => (
   <Card className="relative gap-0 py-0 rounded-2xl group hover:shadow-3xl duration-300">
     <div className="overflow-hidden rounded-t-2xl">
       <a href={link}>
@@ -54,8 +54,17 @@ const PreviewCard = ({image,title,type, location, price, link}) => (
         <div className="flex flex-col gap-2 xs:pr-4 pr-8 border-e border-border">
           <p className="text-sm sm:text-base">{Object.values(type).join(", ").slice(0, 35)}...</p>
         </div>
-
-       
+         {month && (
+        <div className="flex flex-col gap-2 xs:pr-4 p-4 border-e border-border">
+          <p className="text-sm sm:text-base">{Object.values(month).join("").slice(0, 3)}</p>
+        </div>
+        )}
+          {year && (
+        <div className="flex flex-col gap-2 xs:pr-4 p-4 border-e border-border">
+          <p className="text-sm sm:text-base">{Object.values(year).join("").slice(0, 4)}</p>
+        </div>
+        )}
+        
       </div>
     </div>
   </Card>

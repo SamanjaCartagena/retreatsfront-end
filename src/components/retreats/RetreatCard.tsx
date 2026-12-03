@@ -191,7 +191,7 @@ export function RetreatCard() {
           <div key={retreat.id} className="">
           
             <h2 className="text-md font-bold  p-3" >{Object.values(retreat.name).join("").slice(0, 35)}...</h2>
-               <PreviewCard image={retreat.pic1} title={retreat.name} type={retreat.type1} location={retreat.location} price={retreat.price} link={`/retreatdetails/${retreat.id}`}/>
+               <PreviewCard image={retreat.pic1} title={retreat.name} type={retreat.type1} month={retreat.month} year={retreat.year} location={retreat.location} price={retreat.price} link={`/retreatdetails/${retreat.id}`}/>
          
     </div>
       
