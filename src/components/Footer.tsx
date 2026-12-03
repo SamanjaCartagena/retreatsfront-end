@@ -192,7 +192,7 @@ setSafetyInfo(response.text);
               <li><Link to='/host' className="text-muted-foreground hover:text-retreat-forest transition-colors text-sm">List Your Retreat</Link></li>
               <li><a href="#" className="text-muted-foreground hover:text-retreat-forest transition-colors text-sm">Host Resources</a></li>
               <li><a href="#" className="text-muted-foreground hover:text-retreat-forest transition-colors text-sm">Community</a></li>
-              <li><a href="#" className="text-muted-foreground hover:text-retreat-forest transition-colors text-sm">Host Insurance</a></li>
+              <li><a href="https://www.allianztravelinsurance.com/" target="_blank" className="text-muted-foreground hover:text-retreat-forest transition-colors text-sm">Host Insurance</a></li>
             </ul>
           </div>
           <div>

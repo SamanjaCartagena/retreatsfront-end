@@ -237,7 +237,7 @@ const changePage= ({selected}) => {
    <div className="flex flex-col lg:flex-row sm:flex-row gap-3 max-w-xl mx-auto">
            
             <div>
-             <select className="bg-white p-2 rounded-md" onChange={(e)=>setSelectedType(e.target.value)} value={selectedType}>
+             <select className="bg-white p-2 rounded-md w-60" onChange={(e)=>setSelectedType(e.target.value)} value={selectedType}>
     <option value="">Select Type</option>
     <option value="Adventure">Adventure</option>
     <option value="Art">Art</option>
@@ -256,7 +256,7 @@ const changePage= ({selected}) => {
     </select>
            </div>
            <div>
-  <select className="bg-white p-2 rounded-md" onChange={(e)=>setSelectedLocation(e.target.value)} value={selectedLocation}>
+  <select className="bg-white p-2 rounded-md w-60" onChange={(e)=>setSelectedLocation(e.target.value)} value={selectedLocation}>
         <option value="">Select Location</option>
     <option value="Afghanistan">Afghanistan</option>
     <option value="Albania">Albania</option>

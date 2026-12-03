@@ -86,6 +86,8 @@ function RetreatDetails() {
     const [host3FirstName, setHost3FirstName] = useState("")
     const [host3LastName, setHost3LastName] = useState("")
     const [readMoreKind, setReadMoreKind] = useState(false)
+    const [included, setIncluded] = useState("")
+    const [notIncluded, setNotIncluded] = useState("")
     
     const [aboutHost2, setAboutHost2] = useState("")
     const [readMoreHost2, setReadMoreHost2] = useState(false)
@@ -101,6 +103,8 @@ function RetreatDetails() {
     const [readMoreFood, setReadMoreFood] = useState(false)
     const [city, setCity] = useState("");
   const [value, setValue] = React.useState<Dayjs | null>();
+
+  const [yearRound,setYearRound]= useState(false)
 
   /**Type of Retreat */
      const [type1, setType1] = useState("")
@@ -203,6 +207,7 @@ function RetreatDetails() {
      const [accommodation5, setAccommodation5] = useState("")
     const [includesWifiRoom5, setIncludesWifiRoom5] = useState(false)
 
+  const[itinerary, setItinerary] = useState("")
 
    const [openSomething5, setOpenSomething5] = useState(false)
 
@@ -262,6 +267,17 @@ function RetreatDetails() {
  
  
  }
+ const startRetreatDate=(e)=>{
+     const timestamp = Timestamp.fromDate(new Date(e));
+     setMonth(e.format('MMMM'))
+     
+    setYear(e.format('YYYY'))
+     setStartDate(timestamp)
+   
+ 
+ 
+ }
+
  const checkDate=(event)=>{
      if(event.target.checked){
        setIsChecked(event.target.checked);
@@ -361,6 +377,10 @@ const handleReadMoreKindClick = () => {
          });
       }
  const endAtDate=(e)=>{
+   const timestamp1 = Timestamp.fromDate(new Date(e));
+  setEndDate(timestamp1)
+ }
+  const endRetreatDate=(e)=>{
    const timestamp1 = Timestamp.fromDate(new Date(e));
   setEndDate(timestamp1)
  }
@@ -671,6 +691,7 @@ const saveChanges=(e)=>{
       retreatCenterName:centerName,
       airportPickup:airportPickup,
       flightIncluded:flightIncluded,
+      
 
 
           
@@ -925,6 +946,10 @@ useEffect(()=>{
             setWelcomeMessage(doc.data().welcomeMessage)
             setPolicies(doc.data().policies)
             setDeposit(doc.data().deposit)
+            setIncluded(doc.data().included)
+            setNotIncluded(doc.data().notIncluded)
+            setItinerary(doc.data().itinerary)
+            setYearRound(doc.data().yearRound)
 
 
 
@@ -1132,6 +1157,8 @@ useEffect(()=>{
            
            </div>
            <span>Powered by Stripe &copy;</span>
+                      <span>Payment will be charged by Retreats Around The World</span>
+
            </center>
            <Modal isOpen={editModal} onClose={()=>setEditModal(false)}>
             <div className='mt-30 w-full h-200 justify-center  items-center bg-white p-4 rounded-lg overflow-y-scroll overflow-x-hidden'>
@@ -1427,7 +1454,7 @@ useEffect(()=>{
               <label>City</label>
               <input type="text" className='border-solid p-2 border-black border-2 m-2' value={nameOfCity} onChange={(e)=>setNameOfCity(e.target.value)}/><br/>
                 <h1 className='font-semibold text-lg m-2'>Date</h1>
-
+               
               <h1 className='text-lg h-auto p-4 border-2 rounded'>{startAt?.toDate()?.toLocaleDateString('en-US',  { 
            year: 'numeric', 
           month: 'long', 
@@ -1826,6 +1853,8 @@ useEffect(()=>{
           </div>
                         </div>
             }
+            {!yearRound &&
+            <div>
                           <h1 className='font-semibold text-lg m-2'>Date</h1>
 
               <h1 className='text-lg h-auto p-4 border-2 rounded'>{startAt?.toDate()?.toLocaleDateString('en-US',  { 
@@ -1838,7 +1867,32 @@ useEffect(()=>{
   month: 'long', 
   day: 'numeric' 
 })}</h1><br/>
-            
+</div>
+}
+{yearRound &&
+   <div>
+            <h1>This retreat is offered year round, anytime of the year!</h1>
+               <h1>Your preferred availability</h1>
+          <div>
+        <label className="block text-gray-700 text-sm font-bold mb-2" >
+         Start Date of Availability
+        </label>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+        <DatePicker value={value} onChange={(e)=>startRetreatDate(e)}/>
+      </LocalizationProvider>
+      </div>
+      <div>
+      <label className="block text-gray-700 text-sm font-bold mb-2" >
+         End Date of Availability
+        </label>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+        <DatePicker value={value} onChange={(e)=>endRetreatDate(e)}/>
+          
+      </LocalizationProvider>
+      </div>
+      </div>
+
+}
              <h1 className='font-semibold text-lg m-2'>Price</h1>
                 <div className='p-4 border-2 rounded h-auto'>
                    <h1 className='text-lg h-auto'><strong>${price}</strong> for&nbsp; {Math.abs(endAt?.toDate()?.getDate() - startAt?.toDate()?.getDate())}&nbsp;days in {retreatAddress}</h1>
@@ -1856,6 +1910,12 @@ useEffect(()=>{
                                             <h1 className='font-semibold text-lg m-2'>Kind of Retreat</h1>
                              <div className='p-4 border-2 rounded  h-auto justify-center'>
                          <h1 className='text-md h-auto p-4 rounded'>{kind}</h1>
+                       <p className='text-blue-500 underline cursor-pointer' onClick={handleReadMoreKindClick}>Read More</p>
+
+           </div>
+                  <h1 className='font-semibold text-lg m-2'>Itinerary</h1>
+                             <div className='p-4 border-2 rounded  h-auto justify-center'>
+                         <h1 className='text-md h-auto p-4 rounded'>{itinerary}</h1>
                        <p className='text-blue-500 underline cursor-pointer' onClick={handleReadMoreKindClick}>Read More</p>
 
            </div>
@@ -1892,6 +1952,19 @@ useEffect(()=>{
                                   
 
                                     </div>
+                                                            <h1 className='font-semibold text-lg m-2'>Facilities</h1>
+
+                                    <div className='border-2 rounded p-4'>
+                                        <h1 className='text-lg mb-4'><strong>{included}</strong></h1>
+
+                                      
+                                      </div>
+                                     <h1 className='font-semibold text-lg m-2'>Not Included</h1>
+                               <div className='border-2 rounded p-4'>
+                                        <h1 className='text-lg mb-4'><strong>{notIncluded}</strong></h1>
+
+                                      
+                                      </div>
                                     {room1Exists &&
                                     <div>
                                       <h1 className='font-semibold text-lg m-2'>Accommodation Type 1/Package 1</h1>

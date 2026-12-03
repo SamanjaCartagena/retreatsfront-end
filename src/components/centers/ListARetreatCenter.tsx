@@ -93,8 +93,17 @@ function ListARetreatCenter() {
   /**Package 5 */
     const [package5Exists, setPackage5Exists] = useState(false)
    const [pricePackage5, setPricePackage5] = useState(0.0)
+   
+   /**Room 6 */
+   const [centerRoom6Exists, setCenterRoom6Exists] = useState(false)
+   const [accommodation6, setAccommodation6] = useState("")
+   const [priceRoom6, setPriceRoom6] = useState(0.0)
+  const [imageListRoom6, setImageListRoom6] = useState([])
+  const [centerNightRoom6, setCenterNightRoom6] = useState(false)
 
-
+  /**Package 6 */
+   const [package6Exists, setPackage6Exists] = useState(false)
+   const [pricePackage6, setPricePackage6] = useState(0.0)
 
    const [hostFirstName, setHostFirstName] = useState("")
    const [hostEmail, setHostEmail] = useState("")
@@ -186,6 +195,16 @@ function ListARetreatCenter() {
         const imageRef = ref(storage, url);
         deleteObject(imageRef).then(() => {
           setImageListRoom5((prev)=>prev.filter((imageUrl)=>imageUrl!==url));
+        }).catch((error) => {
+          console.error("Error deleting image: ", error);
+        });
+     }
+      const deleteImageRoom6=(url)=>{
+               event.preventDefault()
+
+        const imageRef = ref(storage, url);
+        deleteObject(imageRef).then(() => {
+          setImageListRoom6((prev)=>prev.filter((imageUrl)=>imageUrl!==url));
         }).catch((error) => {
           console.error("Error deleting image: ", error);
         });
@@ -287,6 +306,22 @@ function ListARetreatCenter() {
             });
         
           }
+           const uploadImageRoom6=(e)=>{
+             e.preventDefault();
+            // Create a root reference
+            console.log("Upload Image");
+            if(imageUpload == null) return;
+            
+            
+            const imageRef5 = ref(storage, `/centerImages/room6/${centerId}/${imageUpload.name+v4()}`);
+            uploadBytes(imageRef5, imageUpload).then((snapshot)=>{
+              getDownloadURL(snapshot.ref).then((url)=>{
+                setImageListRoom6((prev)=>[...prev, url]);
+              }
+              );
+            });
+        
+          }
               const uploadImageFood=(e)=>{
              e.preventDefault();
             // Create a root reference
@@ -338,6 +373,11 @@ function ListARetreatCenter() {
     setPricePackage5(doubleValueFloat)
 
    }
+   const pricingPackage6 =(event)=>{
+    const doubleValueFloat = parseFloat(event.target.value);
+    setPricePackage6(doubleValueFloat)
+
+   }
       const pricing2 =(event)=>{
     const doubleValueFloat = parseFloat(event.target.value);
     setPriceRoom2(doubleValueFloat)
@@ -356,6 +396,11 @@ function ListARetreatCenter() {
    const pricing5 = (event) =>{
     const doubleValueFloat = parseFloat(event.target.value);
     setPriceRoom5(doubleValueFloat)
+   }
+
+    const pricing6 = (event) =>{
+    const doubleValueFloat = parseFloat(event.target.value);
+    setPriceRoom6(doubleValueFloat)
    }
      const startAtDate=(e)=>{
     const timestamp = Timestamp.fromDate(new Date(e));
@@ -474,6 +519,17 @@ const doesPackage5Exist=(e) =>{
     setPackage5Exists(false)
   }
 }
+const doesPackage6Exist=(e) =>{
+  if(e.target.value=="Yes"){
+    setPackage6Exists(true)
+  }
+  else if(e.target.value =="No"){
+    setPackage6Exists(false)
+  }
+  else{
+    setPackage6Exists(false)
+  }
+}
 const doesCenterPerNightExist2=(e) =>{
   if(e.target.value=="Yes"){
     setCenterNightRoom2(true)
@@ -518,6 +574,17 @@ const doesCenterPerNightExist5=(e) =>{
     setCenterNightRoom5(false)
   }
 }
+const doesCenterPerNightExist6=(e) =>{
+  if(e.target.value=="Yes"){
+    setCenterNightRoom6(true)
+  }
+  else if(e.target.value =="No"){
+    setCenterNightRoom6(false)
+  }
+  else{
+    setCenterNightRoom6(false)
+  }
+}
 
 const doesCenterRoom5Exist=(e)=>{
     if(e.target.value=="Yes"){
@@ -528,6 +595,17 @@ const doesCenterRoom5Exist=(e)=>{
   }
   else{
     setCenterRoom5Exists(false)
+  }
+}
+const doesCenterRoom6Exist=(e)=>{
+    if(e.target.value=="Yes"){
+    setCenterRoom6Exists(true)
+  }
+  else if(e.target.value =="No"){
+    setCenterRoom6Exists(false)
+  }
+  else{
+    setCenterRoom6Exists(false)
   }
 }
 const endAtDate=(e)=>{
@@ -562,6 +640,7 @@ const endAtDate=(e)=>{
                                          centerNightRoom3: centerNightRoom3,
                                          centerNightRoom4:centerNightRoom4,
                                          centerNightRoom5:centerNightRoom5,
+                                         centerNightRoom6:centerNightRoom6,
                                          package1Exists:package1Exists,
                                          pricePackage1:pricePackage1,
                                          package2Exists:package2Exists,
@@ -572,11 +651,14 @@ const endAtDate=(e)=>{
                                          pricePackage4:pricePackage4,
                                          package5Exists:package5Exists,
                                          pricePackage5:pricePackage5,
+                                         package6Exists:package6Exists,
+                                         pricePackage6:pricePackage6,
                                          centerRoom1Exists:centerRoom1Exists,
                                          centerRoom2Exists:centerRoom2Exists,
                                          centerRoom3Exists:centerRoom3Exists,
                                          centerRoom4Exists:centerRoom4Exists,
                                          centerRoom5Exists:centerRoom5Exists,
+                                         centerRoom6Exists:centerRoom6Exists,
                                          nearestAirport:nearestAirport,
                                          airportService:pickupService,
                                          currency: currency,
@@ -586,6 +668,7 @@ const endAtDate=(e)=>{
                                          accommodation3:accommodation3,
                                          accommodation4:accommodation4,
                                          accommodation5:accommodation5,
+                                         accommodation6:accommodation6,
                                          foodInformation:foodInformation,
                                          dailySchedule:dailySchedule,
                                          priceRoom1:priceRoom1,
@@ -593,6 +676,7 @@ const endAtDate=(e)=>{
                                          priceRoom3:priceRoom3,
                                          priceRoom4:priceRoom4,
                                          priceRoom5:priceRoom5,
+                                         priceRoom6:priceRoom6,
                                          facilities:facilities,
                                          pic1: imageList[0],
                                          welcomeMessage: welcomeMessage,
@@ -1493,6 +1577,88 @@ const endAtDate=(e)=>{
 </div>
 }
 
+<div className='m-4 border-2'>
+    <h2 className='text-lg font-bold justify-center m-4'>Add Rooms/Packages</h2>
+  <label className='text-lg font-bold justify-center m-4'>Add Room 6/Package 6</label>&nbsp; &nbsp;
+  <select onChange={doesCenterRoom6Exist}>
+    <option className='border-2' value="No">No</option>
+    <option className='border-2' value="Yes">Yes</option>
+  </select>
+  </div>
+   {centerRoom6Exists &&
+  <div className='border-2 p-4'>
+            <div className='mb-4'>
+      <label>
+       About Room 6/Package 6
+      </label>
+           <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write your thoughts here..." onChange={(e)=>setAccommodation6(e.target.value)}></textarea>
+  </div>
+           <div className="mb-4">
+  
+  <label for="profile-pic">Upload pics of Room 6</label><br/>
+          <input type="file" id="profile-pic" className='bg-lime-700 cursor-pointer m-4  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
+      
+        <Button onClick={uploadImageRoom6} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Image</Button>
+      </div>
+      {imageListRoom6.map((url)=>{
+            return <div className='border-2 rounded border-solid border-lime-700  p-4'><img src={url} alt="Uploaded Image" key={url} style={{width:'250px',height:'350px;'}}/><br/>
+                            <Button onClick={()=> deleteImageRoom6(url)} className='bg-lime-700  text-white font-bold py-2 px-2 rounded focus:outline-none focus:shadow-outline  text-center'>Delete Image</Button>
+      
+      
+      
+            </div>
+            
+           })}
+           <label className="block text-gray-700 h-auto text-sm font-bold mb-2" >
+                      Do you charge per night? Do you have price per night?
+       </label>
+       <select onChange={doesCenterPerNightExist6}>
+    <option className='border-2' value="No">No</option>
+    <option className='border-2' value="Yes">Yes</option>
+  </select>
+  {centerNightRoom6 &&
+  
+            <div className="mb-4">
+      <label className="block text-gray-700 text-sm font-bold mb-2" >
+       Price per night for Room 6
+      </label>
+      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="price" type="text" placeholder="Price" onChange={pricing6}/>
+      <label className="block text-gray-700 text-sm font-bold mb-2 mt-4" >
+       Currency
+      </label>
+      <select className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" onChange={(e) => setCurrency(e.target.value)} value={currency}> 
+        <option value="">Select Currency</option>
+        <option value="USD">USD</option>
+             
+      </select>
+      </div>
+}
+      <label className="block text-gray-700 h-auto text-sm font-bold mb-2" >
+                      Do you package deals? 
+       </label>
+ <select onChange={doesPackage6Exist}>
+        <option className='border-2' value=""></option>
+
+    <option className='border-2' value="No">No</option>
+    <option className='border-2' value="Yes">Yes</option>
+  </select>
+   {package6Exists &&
+  <div>
+  <label className="block text-gray-700 text-sm font-bold mb-2" >
+       Package 6
+      </label>
+      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="price" type="text" placeholder="Price" onChange={pricingPackage6}/>
+  
+      </div>
+  }
+  
+        
+                      
+
+    
+
+</div>
+}
 
           <div className='mb-4'>
       <label>

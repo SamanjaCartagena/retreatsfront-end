@@ -8,7 +8,7 @@ import { Separator } from "@radix-ui/react-separator";
 import { Button } from "@/components/ui/button";
 import ReactPaginate from 'react-paginate';
 import {Link} from 'react-router-dom'
-
+import PreviewCard from "@/components/ui/card-02";
 
 export default function Centers() {
     const [listOfRetreats, setListOfRetreats] = useState([]);
@@ -148,8 +148,7 @@ export default function Centers() {
     setSelectedPrice(valueDoubleFloat)
   }
   const [pageNumber, setPageNumber] = useState(0)
-
-  const usersPerPage = 10
+  const usersPerPage = 8
   const pagesVisited = pageNumber * usersPerPage
   const displayRetreats = listOfRetreats.slice(pagesVisited, pagesVisited + usersPerPage)
   .map(retreat => {
@@ -158,32 +157,12 @@ export default function Centers() {
           <div key={retreat.id} >
           
           <h3 className="font-serif font-medium text-lg p-2 line-clamp-1 underline cursor-pointer">{retreat.retreatCenterName}</h3>
-            <Link to={`/retreatcenterdetails/${retreat.id}`} >
-             <Card className="rounded-xl overflow-hidden h-120 border-none shadow-sm hover:shadow-md transition-all retreat-card cursor-pointer ">
-      <div className="aspect-[5/3] overflow-hidden">
-        <img
-          src={retreat.pic1}
-          alt={retreat.name}
-          className="w-full h-full object-cover transition-transform duration-500"
-        />
-      </div>
-      <CardContent className="p-4">
-        <div className="flex justify-between items-start">
-          <h3 className="font-serif font-medium text-lg line-clamp-1">{retreat.retreatCenterName}</h3>
-          <div className="flex items-center gap-1 text-sm">
-            <Star size={16} fill="currentColor" className="text-retreat-forest" />
-            <span>{retreat.location}</span>
-          </div>
-        </div>
-        <p className="text-muted-foreground text-sm mb-2">{retreat.type1},{retreat.type2},{retreat.type3}
-        </p>
-        <div className="flex justify-between items-center mt-1">
-      <p className="text-muted-foreground text-sm mb-2"><strong>Address:</strong> {retreat.address}|{retreat.location}
-        </p>
-        </div>
-     
-      </CardContent>
-    </Card>
+                      <Link to={`/retreatcenterdetails/${retreat.id}`} >
+
+          {retreat.price >0 ?                <PreviewCard image={retreat.pic1} title={Object.values(retreat.retreatCenterName).join("").slice(0, 35)} type={retreat.type} location={retreat.location} price={retreat.price} link={`/retreatdetails/${retreat.id}`}/>
+:                <PreviewCard image={retreat.pic1} title={Object.values(retreat.retreatCenterName).join("").slice(0, 35)} type={retreat.type} location={retreat.location} price={"Inquire"} link={`/retreatdetails/${retreat.id}`}/>
+}
+            
     </Link>
     </div>
       

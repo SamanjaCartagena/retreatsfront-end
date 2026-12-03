@@ -170,7 +170,7 @@ export default function Hosts() {
           </h2>
          
           <div className="flex flex-col sm:flex-row gap-3 max-w-xl mx-auto">
-             <select className="bg-white p-2 rounded-md" onChange={(e)=>setSelectedType(e.target.value)} value={selectedType}>
+             <select className="bg-white p-2 rounded-md w-60" onChange={(e)=>setSelectedType(e.target.value)} value={selectedType}>
     <option value="">Select Type</option>
     <option value="Meditation">Meditation</option>
     <option value="Vegan">Vegan</option>
@@ -185,7 +185,7 @@ export default function Hosts() {
     </select>
            
   
-    <select className="bg-white p-2 rounded-md" onChange={searchPlace} >
+    <select className="bg-white p-2 rounded-md w-60" onChange={searchPlace} >
         <option value="">Select Location</option>
     <option value="Afghanistan">Afghanistan</option>
     <option value="Albania">Albania</option>

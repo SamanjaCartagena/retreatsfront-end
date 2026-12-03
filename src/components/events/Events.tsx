@@ -237,7 +237,7 @@ const changePage= ({selected}) => {
           </h2>
          
           <div className="flex flex-col sm:flex-row gap-3 max-w-xl mx-auto">
-             <select className="bg-white p-2 rounded-md" onChange={(e)=>setSelectedType(e.target.value)} value={selectedType}>
+             <select className="bg-white p-2 rounded-md w-60" onChange={(e)=>setSelectedType(e.target.value)} value={selectedType}>
     <option value="">Select Type</option>
     <option value="meditation">Meditation</option>
     <option value="muay thai">Muay Thai</option>
@@ -245,7 +245,7 @@ const changePage= ({selected}) => {
    
     </select>
            
-    <select className="bg-white p-2 rounded-md" onChange={(e)=>setSelectedLocation(e.target.value)} value={selectedLocation}>
+    <select className="bg-white p-2 rounded-md w-60" onChange={(e)=>setSelectedLocation(e.target.value)} value={selectedLocation}>
         <option value="">Select Location</option>
     <option value="Afghanistan">Afghanistan</option>
     <option value="Albania">Albania</option>
@@ -443,7 +443,7 @@ const changePage= ({selected}) => {
     <option value="Zimbabwe">Zimbabwe</option>
 
     </select>
-    <select className="bg-white p-2 rounded-md" onChange={searchPrice} value={selectedPrice}>
+    <select className="bg-white p-2 rounded-md w-60" onChange={searchPrice} value={selectedPrice}>
     <option value="0">Free</option>
     <option value="100">Less than $100 /night</option>
     <option value="200">Less than $200 /night</option>

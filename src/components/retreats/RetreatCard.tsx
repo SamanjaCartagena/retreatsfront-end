@@ -19,6 +19,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { list } from "firebase/storage";
 import { isToday, setMonth } from "date-fns";
 import { get } from "react-hook-form";
+import PreviewCard from "../ui/card-02.js";
 export function RetreatCard() {
     const [listOfRetreats, setListOfRetreats] = useState([]);
       const [selectedType, setSelectedType] = useState("")
@@ -187,49 +188,11 @@ export function RetreatCard() {
   .map(retreat => {
     return(
            
-          <div key={retreat.id} className="retreat-card-container border rounded-xl border-black-2">
+          <div key={retreat.id} className="">
           
-            <h2 className="text-md font-bold  p-3" >{retreat.name}</h2>
-
-            <Link to={`/retreatdetails/${retreat.id}`} >
-             <Card className="rounded-lg h-auto overflow-hidden  shadow-lg hover:shadow-md transition-all text-black border-black-2 border retreat-card cursor-pointer  shadow-md shadow-white/40 ">
-      <div className="aspect-[5/3] overflow-hidden">
-        <img
-          src={retreat.pic1}
-          alt={retreat.name}
-          className="w-full h-70 object-cover transition-transform duration-500"
-        />
-        
-      </div>
-      <CardContent className=" text-black ">
-        <div className="flex justify-between items-start text-black">
-          <h2 className="font-serif font-medium text-lg line-clamp-1">{retreat.startAt?.toDate()?.toLocaleDateString('en-US')}</h2> -
-          <h2 className="font-serif font-medium text-lg line-clamp-1">{retreat.endAt?.toDate()?.toLocaleDateString('en-US')}</h2>
-          <div className="flex items-center gap-1 text-sm">
-            <Star size={16} fill="currentColor" className="text-retreat-forest" />
-                                                  <span className="text-md">{retreat.location}</span>
-
-          </div>
-        </div>
-        <p className="text-sm mb-2 underline">{Object.values(retreat.type1).join(", ")}</p>
-                                      <span className="text-md">{retreat.address}&nbsp;|&nbsp;{retreat.location}</span>
-
-
-       
-        <div className="mt-3">
-
-          <span className="text-lg">{retreat.currency}&nbsp;{retreat.price}</span>
-
-          <span className="text-sm "> / person</span>&nbsp;
-                
-
-
-
-
-        </div>
-      </CardContent>
-    </Card>
-    </Link>
+            <h2 className="text-md font-bold  p-3" >{Object.values(retreat.name).join("").slice(0, 35)}...</h2>
+               <PreviewCard image={retreat.pic1} title={retreat.name} type={retreat.type1} location={retreat.location} price={retreat.price} link={`/retreatdetails/${retreat.id}`}/>
+         
     </div>
       
 )})
@@ -317,9 +280,10 @@ const changePage= ({selected}) => {
     <option value="Ayurveda">Ayurveda</option>
     <option value="Breathwork">Breathwork</option>
         <option value="Chakras">Chakras</option>
+        <option value="Camp">Camp</option>
         <option value="Corporate Retreats">Corporate Retreats</option>
         <option value="Dance">Dance</option>
-
+         <option value="Desert Camp">Desert Camp</option>
         <option value="Detox">Detox</option>
         <option value="Eco Retreats">Eco Retreats</option>
         <option value="Energy">Energy Healing</option>

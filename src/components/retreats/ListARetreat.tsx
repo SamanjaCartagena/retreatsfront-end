@@ -36,6 +36,7 @@ function ListARetreat() {
    const [year, setYear] = useState("")
    const [month, setMonth] = useState("")
    const [highlights, setHighlights] = useState("")
+   const [yearRound, setYearRound] = useState(true)
    /**Cancellation Policy */
        const [deposit, setDeposit] = useState(0.0)
        const [policies, setPolicies] = useState("")
@@ -137,8 +138,8 @@ function ListARetreat() {
       const [imageListCity, setImageListCity] = useState([]);
       const [imageListFood, setImageListFood] = useState([])
          const [city,setCity] = useState("")
-
-
+   
+   const [included, setIncluded] = useState("")
 
    const [notIncluded, setNotIncluded] = useState("")
       const [flightIncluded, setFlightIncluded] = useState("")
@@ -148,7 +149,18 @@ function ListARetreat() {
    const userId = params.id;
    const navigate= useNavigate()
    
-
+  const wholeYear =(e)=>{
+     if(e.target.value=="Yes"){
+    setYearRound(true)
+  }
+  else if(e.target.value =="No"){
+    setYearRound(false)
+  }
+  else{
+    setYearRound(true)
+  }
+  
+  }
        const imageListRef = ref(storage, `/retreatimages/${retreatKindId}/`);
 
     const imageListRef1 = ref(storage, `/retreatimages/room1/${retreatKindId}/`);
@@ -823,7 +835,10 @@ const endAtDate=(e)=>{
                                          welcomeMessage: welcomeMessage,
                                          deposit:deposit,
                                          policies:policies, 
-                                         itinerary:itinerary
+                                         itinerary:itinerary,
+                                         included:included,
+                                         notIncluded:notIncluded,
+                                         yearRound:yearRound
 
 
                                         
@@ -1252,8 +1267,10 @@ const endAtDate=(e)=>{
     <option value="Ayurveda">Ayurveda</option>
     <option value="Breathwork">Breathwork</option>
         <option value="Chakras">Chakras</option>
+        <option value="Camp">Camp</option>
 
         <option value="Detox">Detox</option>
+        <option value="Desert Camp">Desert Camp</option>
         <option value="Energy">Energy Healing</option>
         <option value="Horse">Horse Retreat</option>
      <option value="Men">Men's Retreat</option>
@@ -1286,8 +1303,10 @@ const endAtDate=(e)=>{
     <option value="Ayurveda">Ayurveda</option>
     <option value="Breathwork">Breathwork</option>
         <option value="Chakras">Chakras</option>
+        <option value="Camp">Camp</option>
 
         <option value="Detox">Detox</option>
+        <option value="Desert Camp">Desert Camp</option>
         <option value="Energy">Energy Healing</option>
         <option value="Horse">Horse Retreat</option>
      <option value="Men">Men's Retreat</option>
@@ -1320,8 +1339,10 @@ const endAtDate=(e)=>{
     <option value="Ayurveda">Ayurveda</option>
     <option value="Breathwork">Breathwork</option>
         <option value="Chakras">Chakras</option>
+        <option value="Camp">Camp</option>
 
         <option value="Detox">Detox</option>
+        <option value="Desert Camp">Desert Camp</option>
         <option value="Energy">Energy Healing</option>
         <option value="Horse">Horse Retreat</option>
      <option value="Men">Men's Retreat</option>
@@ -1645,6 +1666,20 @@ const endAtDate=(e)=>{
     <div className="mb-4 flex gap-4">
 
       <div>
+        <label className="block text-gray-700 text-sm font-bold mb-2" >
+       Is this retreat offered year round(anytime through out the year)?
+      </label>
+      <select className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" onChange={wholeYear} > 
+        <option value="">Select</option>
+        <option value="Yes">Yes</option>
+        <option value="No">No</option>
+             
+      </select>
+      </div>
+      {!yearRound &&
+      <div>
+        
+        <div>
       <label className="block text-gray-700 text-sm font-bold mb-2" >
        Start Date of Availability
       </label>
@@ -1660,10 +1695,13 @@ const endAtDate=(e)=>{
       <DatePicker value={value} onChange={(e)=>endAtDate(e)}/>
         
     </LocalizationProvider>
+    </div>
+    </div>
+      }
 
     
     </div><br/>
- </div>
+
     
     <div className="mb-4">
       <label className="block text-gray-700 text-sm font-bold mb-2" >
@@ -2208,6 +2246,14 @@ const endAtDate=(e)=>{
         <option value="No">No</option>
       </select>
       
+  </div>
+    <div className='mb-4'>
+      <label>
+        What's included?
+      </label>
+           <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write what is not included here..." onChange={(e)=>setIncluded(e.target.value)}></textarea>
+
+    
   </div>
     <div className='mb-4'>
       <label>

@@ -338,7 +338,7 @@ Guest Relations: Acting as a "concierge" for participants, handling individual r
       <label className="block text-gray-700 text-sm font-bold mb-2" >
         What kind of Guide are you? Select Type1
       </label>
-            <select className="bg-white p-2 rounded-md" onChange={(e)=>setType1(e.target.value)} value={type1}>
+            <select className="bg-white p-2 rounded-md w-60" onChange={(e)=>setType1(e.target.value)} value={type1}>
               <option value="">Select Type</option>
     <option value="Adventure">Adventure</option>
     <option value="Art">Art</option>
@@ -372,7 +372,7 @@ Guest Relations: Acting as a "concierge" for participants, handling individual r
       <label className="block text-gray-700 text-sm font-bold mb-2" >
         What kind of Guide are you? Select Type2
       </label>
-            <select className="bg-white p-2 rounded-md" onChange={(e)=>setType2(e.target.value)} value={type2}>
+            <select className="bg-white p-2 rounded-md w-60" onChange={(e)=>setType2(e.target.value)} value={type2}>
               <option value="">Select Type</option>
     <option value="Adventure">Adventure</option>
     <option value="Art">Art</option>
@@ -406,7 +406,7 @@ Guest Relations: Acting as a "concierge" for participants, handling individual r
       <label className="block text-gray-700 text-sm font-bold mb-2" >
         What kind of Guide are you? Select Type3
       </label>
-            <select className="bg-white p-2 rounded-md" onChange={(e)=>setType3(e.target.value)} value={type3}>
+            <select className="bg-white p-2 rounded-md w-60" onChange={(e)=>setType3(e.target.value)} value={type3}>
               <option value="">Select Type</option>
     <option value="Adventure">Adventure</option>
     <option value="Art">Art</option>
@@ -447,8 +447,9 @@ Guest Relations: Acting as a "concierge" for participants, handling individual r
       <label className="block text-gray-700 text-sm font-bold mb-2" >
         Location
       </label>
-            <select className="bg-white p-4 rounded border-2" onChange={(e)=>setGuideLocation(e.target.value)} value={guideLocation}>
+            <select className="bg-white p-4 w-60 rounded border-2" onChange={(e)=>setGuideLocation(e.target.value)} value={guideLocation}>
         <option value="">Select Location</option>
+        <option value="Nomad">Nomad</option>
     <option value="Afghanistan">Afghanistan</option>
     <option value="Albania">Albania</option>
     <option value="Algeria">Algeria</option>

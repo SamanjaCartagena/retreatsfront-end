@@ -84,7 +84,7 @@ const [id,setId]=useState('');
 
   }
   const homePage=()=> {
-    navigate('/')
+    navigate('/');
     setIsOpen(false)
   }
   const openSesame=()=>{
@@ -149,7 +149,7 @@ const [id,setId]=useState('');
     navigate('/guest')
   }
   const home=() =>{
-    navigate('/')
+    navigate('/');
   }
   
   const signin=()=>{
@@ -181,6 +181,7 @@ const [id,setId]=useState('');
       // Sign-out successful. 
       setIsModalOpen(true);
       setLogout(false);
+      window.location.reload()
       navigate('/');
     }).catch((error) => {
       // An error happened.
