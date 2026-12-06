@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import EventManagerDemo from "@/components/ui/demo";
 import { Partners } from "@/partners/Partners";
 import Contact from "@/components/contact/Contact";
+import DefaultFlightMultiRouteDemo from "@/components/ui/demoFlight";
 import { FeaturedEvents } from "@/components/guides/FeaturedEvents";
 const Index = () => {
  
@@ -32,7 +33,7 @@ const Index = () => {
        <FeaturedCenters/>
        <FeaturedGuides/>
        <FeaturedEvents/>
-        <FeaturedDestinations />
+       <DefaultFlightMultiRouteDemo />
         <Contact/>
       </main>
     </div>

@@ -70,11 +70,11 @@ export function EventManager({
   onEventCreate,
   onEventUpdate,
   onEventDelete,
-  categories = ["Meeting", "Task", "Reminder", "Personal"],
+  categories = ["Retreat", "Live Event", "Online Event", "Courses"],
   colors = defaultColors,
   defaultView = "month",
   className,
-  availableTags = ["Important", "Urgent", "Work", "Personal", "Team", "Client"],
+  availableTags = ["Spiritual", "Cultural", "Educational", "Fitness"],
 }: EventManagerProps) {
   const [events, setEvents] = useState<Event[]>(initialEvents)
   const [currentDate, setCurrentDate] = useState(new Date())
@@ -1011,6 +1011,7 @@ export function EventManager({
               {saveError}
             </p>
           )}
+          {isAdmin && 
 
           <DialogFooter>
             {!isCreating && (
@@ -1018,6 +1019,7 @@ export function EventManager({
                 Delete
               </Button>
             )}
+
             <Button
               variant="outline"
               onClick={() => {
@@ -1032,6 +1034,7 @@ export function EventManager({
               {isCreating ? (isSaving ? "Saving..." : "Create") : "Save"}
             </Button>
           </DialogFooter>
+}
         </DialogContent>
       </Dialog>
     </div>

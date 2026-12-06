@@ -159,8 +159,8 @@ export default function Centers() {
           <h3 className="font-serif font-medium text-lg p-2 line-clamp-1 underline cursor-pointer">{retreat.retreatCenterName}</h3>
                       <Link to={`/retreatcenterdetails/${retreat.id}`} >
 
-          {retreat.price >0 ?                <PreviewCard image={retreat.pic1} title={Object.values(retreat.retreatCenterName).join("").slice(0, 35)} type={retreat.type} location={retreat.location} price={retreat.price} link={`/retreatdetails/${retreat.id}`}/>
-:                <PreviewCard image={retreat.pic1} title={Object.values(retreat.retreatCenterName).join("").slice(0, 35)} type={retreat.type} location={retreat.location} price={"Inquire"} link={`/retreatdetails/${retreat.id}`}/>
+          {retreat.price >0 ?                <PreviewCard image={retreat.pic1} title={Object.values(retreat.retreatCenterName).join("").slice(0, 35)} type={retreat.type} location={retreat.location} price={retreat.price} link={`/retreatdetails/${retreat.id}`} month={retreat.month} year={retreat.year}/>
+:                <PreviewCard image={retreat.pic1} title={Object.values(retreat.retreatCenterName).join("").slice(0, 35)} type={retreat.type} location={retreat.location} price={"Inquire"} link={`/retreatdetails/${retreat.id}`} month={retreat.month} year={retreat.year}/>
 }
             
     </Link>

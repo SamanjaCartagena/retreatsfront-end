@@ -53,8 +53,8 @@ export default function EventManagerDemo() {
         onEventCreate={(event) => console.log("Created:", event)}
         onEventUpdate={(id, event) => console.log("Updated:", id, event)}
         onEventDelete={(id) => console.log("Deleted:", id)}
-        categories={["Meeting", "Task", "Reminder", "Personal"]}
-        availableTags={["Important", "Urgent", "Work", "Personal", "Team", "Client"]}
+        categories={["Retreat", "Live Event", "Online Event", "Courses"]}
+        availableTags={["Spiritual", "Cultural", "Educational", "Fitness"]}
         defaultView="month"
       />
     </div>

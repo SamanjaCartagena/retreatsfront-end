@@ -36,8 +36,8 @@ const EMPTY_FORM = {
 const CONTACT_LINKS = [
   {
     icon: Mail,
-    label: "samanja.cartagen@gmail.com",
-    href: "mailto:samanja.cartagen@gmail.com",
+    label: "samanja@retreatsaroundtheworld.net",
+    href: "mailto:samanja@retreatsaroundtheworld.net",
   },
   { icon: Phone, label: "+1 (347) 856 8559", href: "tel:+13478568559" },
 ];
@@ -913,7 +913,7 @@ export default function ContactWithGlobe({
                 value={formData.user_email}
                 onChange={handleInputChange}
                 required
-                placeholder="samanja.cartagena@gmail.com"
+                placeholder="samanja@retreatsaroundtheworld.net"
                 className="w-full bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-zinc-800 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 outline-none focus:border-rose-400 dark:focus:border-rose-500/50 focus:ring-2 focus:ring-rose-500/10 transition-all duration-200"
               />
             </div>

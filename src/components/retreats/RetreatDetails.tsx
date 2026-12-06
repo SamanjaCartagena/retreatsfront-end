@@ -26,6 +26,8 @@ import visa from '../../assets/VISA-logo.png'
 import amex from '../../assets/amex.png'
 import mastercard from '../../assets/mastercard.png'
 import discover from '../../assets/discover.png'
+import Itinerary from './Itinerary.js';
+
 
 function RetreatDetails() {
      const params = useParams()
@@ -37,7 +39,12 @@ function RetreatDetails() {
       user_message:""
      })
       const [message, setMessage] = useState("");
-
+      const [expanded, setExpanded] = useState(false);
+      const [expanded1, setExpanded1] = useState(false);
+      const [expandedHost2, setExpandedHost2] = useState(false);
+      const [expandedItinerary, setExpandedItinerary] = useState(false);
+      const [expandedHost3, setExpandedHost3] = useState(false);
+      const [expandedKind, setExpandedKind] = useState(false);
     const [inquiryModal, setInquiryModal] = useState(false);
     const [openSomething, setOpenSomething] = useState(false);
     const [openSomething1, setOpenSomething1] = useState(false);
@@ -277,6 +284,13 @@ function RetreatDetails() {
  
  
  }
+ const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+const nights =
+  startAt && endAt
+    ? Math.round((endAt.toDate().getTime() - startAt.toDate().getTime()) / MS_PER_DAY)
+    : 0;
+const days = nights + 1;
 
  const checkDate=(event)=>{
      if(event.target.checked){
@@ -1707,7 +1721,7 @@ useEffect(()=>{
           
           </div>
         
-                    <h1 className='font-semibold text-lg m-2 p-4'>Type of Retreat: {retreatType}</h1>
+                    <p className='text-md m-2 p-4'><strong>Type of Retreat:</strong>&nbsp;{Array.isArray(retreatType) ? retreatType.join(', ') : retreatType}</p>
                         
 
                                <br/>
@@ -1760,8 +1774,16 @@ useEffect(()=>{
             <h1 className='font-semibold text-lg m-2'>Name of Host:&nbsp;{host2FirstName}&nbsp;{host2LastName}</h1>
                             <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1  h-auto">
                               <div className='grid'>
-                            <h1>{aboutHost2}</h1>
-                        <p className='text-blue-500 underline cursor-pointer' onClick={handleReadMoreHost2Click}>Read More</p>
+                                                                    <p className={`text-md mb-2 ${expandedHost2 ? '' : 'line-clamp-3'}`}>{aboutHost2}</p>
+       <button
+        type='button'
+        onClick={() => setExpandedHost2(!expandedHost2)}
+        aria-expanded={expandedHost2}
+        className='text-blue-600 hover:underline'
+      >
+        {expandedHost2 ? 'Read less' : 'Read more'}
+      </button>
+                          
                        </div>
 
             {imageListHost2.length > 0 &&  imageListHost2.slice(0,1).map((imageUrl, index) => (
@@ -1781,7 +1803,15 @@ useEffect(()=>{
             <div className='container'>
             <h1 className='font-semibold text-lg m-2'>Name of Host:&nbsp;{host3FirstName}&nbsp;{host3LastName}</h1>
                             <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1  gap-4 p-4 h-auto">
-                        <h1 className='text-md m-2'>{aboutHost3}</h1>
+                                                                    <p className={`text-md mb-2 ${expandedHost3 ? '' : 'line-clamp-3'}`}>{aboutHost3}</p>
+            <button
+        type='button'
+        onClick={() => setExpandedHost3(!expandedHost3)}
+        aria-expanded={expandedHost3}
+        className='text-blue-600 hover:underline'
+      >
+        {expandedHost3 ? 'Read less' : 'Read more'}
+      </button>
 
             {imageListHost3.length > 0 &&  imageListHost3.slice(0,1).map((imageUrl, index) => (
               <div>
@@ -1895,7 +1925,9 @@ useEffect(()=>{
 }
              <h1 className='font-semibold text-lg m-2'>Price</h1>
                 <div className='p-4 border-2 rounded h-auto'>
-                   <h1 className='text-lg h-auto'><strong>${price}</strong> for&nbsp; {Math.abs(endAt?.toDate()?.getDate() - startAt?.toDate()?.getDate())}&nbsp;days in {retreatAddress}</h1>
+                      <h1 className='text-lg h-auto'>
+  <strong>${price}</strong> for {days} days, {nights} nights in {retreatAddress}
+</h1>
                    {room1Exists &&<h1>Total price of Retreat if you select Room 1 or Package1 - <strong>${totalPriceRoom1}</strong></h1>}
                                {room2Exists &&  <h1>Total price of Retreat if you select Room 2 or Package2 - <strong>${totalPriceRoom2}</strong></h1>}
                                 {room3Exists && <h1>Total price of Retreat if you select Room 3 or Package3 - <strong>${totalPriceRoom3}</strong></h1>}
@@ -1909,24 +1941,53 @@ useEffect(()=>{
                    <br/>
                                             <h1 className='font-semibold text-lg m-2'>Kind of Retreat</h1>
                              <div className='p-4 border-2 rounded  h-auto justify-center'>
-                         <h1 className='text-md h-auto p-4 rounded'>{kind}</h1>
-                       <p className='text-blue-500 underline cursor-pointer' onClick={handleReadMoreKindClick}>Read More</p>
+                        <p className={`text-md mb-2 ${expandedKind ? '' : 'line-clamp-3'}`}>{kind}</p>
+                        <button
+        type='button'
+        onClick={() => setExpandedKind(!expandedKind)}
+        aria-expanded={expandedKind}
+        className='text-blue-600 hover:underline'
+      >
+        {expandedKind ? 'Read less' : 'Read more'}
+      </button>
+
 
            </div>
                   <h1 className='font-semibold text-lg m-2'>Itinerary</h1>
-                             <div className='p-4 border-2 rounded  h-auto justify-center'>
-                         <h1 className='text-md h-auto p-4 rounded'>{itinerary}</h1>
-                       <p className='text-blue-500 underline cursor-pointer' onClick={handleReadMoreKindClick}>Read More</p>
+                  <div className='p-4 border-2 rounded  h-auto justify-center'>
+                             <p className={`text-md mb-2   ${expandedItinerary ? '' : 'line-clamp-6'}`}>
+                               <Itinerary itinerary={itinerary} />
+                               </p>
+         <button
+        type='button'
+        onClick={() => setExpandedItinerary(!expandedItinerary)}
+        aria-expanded={expandedItinerary}
+        className='mt-2 text-blue-600 hover:underline'
+      >
+        {expandedItinerary ? 'Read less' : 'Read more'}
+      </button>
+
 
            </div>
+                                   
             <div className='grid lg:grid-cols-1 md:grid-cols-1 sm:grid-cols-1  gap-4 p-4 h-auto border-2 rounded'>
             <h1 className='text-lg font-semibold'>{nameOfCity}</h1>
             <center><img src={cityPic} alt="Retreats Around The World"  className="w-100 h-100 mt-5  justify-center object-cover" onContextMenu={(e)=>e.preventDefault()}/></center>
             
             <br/>
             <h1 className='font-semibold text-lg m-2'>About the city /region / village / town</h1>
-            <h1 className='text-md h-auto p-4  rounded'>{city}</h1>
-            <p className='text-blue-500 underline cursor-pointer' onClick={handleReadMoreCityClick}>Read More</p>
+                                    <p className={`text-md mb-2 ${expanded1 ? '' : 'line-clamp-3'}`}>
+        {city}
+      </p>
+      <button
+        type='button'
+        onClick={() => setExpanded1(!expanded1)}
+        aria-expanded={expanded1}
+        className='text-blue-600 hover:underline'
+      >
+        {expanded1 ? 'Read less' : 'Read more'}
+      </button>
+
             </div>
             
             <br/>
@@ -1955,13 +2016,27 @@ useEffect(()=>{
                                                             <h1 className='font-semibold text-lg m-2'>Facilities</h1>
 
                                     <div className='border-2 rounded p-4'>
-                                        <h1 className='text-lg mb-4'><strong>{included}</strong></h1>
+                        <p className={`text-md mb-2 ${expanded ? '' : 'line-clamp-3'}`}>
+        {included}
+      </p>
+
+      <button
+        type='button'
+        onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
+        className='text-blue-600 hover:underline'
+      >
+        {expanded ? 'Read less' : 'Read more'}
+      </button>
 
                                       
                                       </div>
                                      <h1 className='font-semibold text-lg m-2'>Not Included</h1>
                                <div className='border-2 rounded p-4'>
-                                        <h1 className='text-lg mb-4'><strong>{notIncluded}</strong></h1>
+                                                        <p className='text-md mb-2'>{notIncluded}</p>
+
+     
+
 
                                       
                                       </div>

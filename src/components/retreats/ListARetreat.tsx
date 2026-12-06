@@ -1261,8 +1261,9 @@ const endAtDate=(e)=>{
         Type1 of Retreat
       </label>
             <select className="bg-white p-2 rounded-md w-60" onChange={(e)=>setType1(e.target.value)} value={type1}>
-              <option value="">Select Type</option>
+              <option value="Not Selected">Select Type</option>
     <option value="Adventure">Adventure</option>
+    <option value="Art">Ayahuasca</option>
     <option value="Art">Art</option>
     <option value="Ayurveda">Ayurveda</option>
     <option value="Breathwork">Breathwork</option>
