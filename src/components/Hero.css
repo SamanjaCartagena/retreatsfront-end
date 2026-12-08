@@ -2,35 +2,34 @@
     color:white;
     position: relative;
     text-align: center;
-    height:auto;
-    overflow:hidden;
-    width:fit-content;
-    margin:5px;
-      border-right: .15em solid white; /* The typwriter cursor */
-  white-space: nowrap; /* Keeps the content on a single line */
-  margin: 0 auto; /* Gives that scrolling effect as the typing happens */
-  letter-spacing: .10em; /* Adjust as needed */
-   animation: 
-    typing 2.5s steps(30, end),
-    blink-caret .75s step-end infinite;
-
+    margin: 0 auto;
+    letter-spacing: .10em; /* Adjust as needed */
+    /* Room for two lines, so the buttons below don't jump while the text is typed and erased */
+    min-height: 2.8em;
 }
+
+/* The typewriter cursor: sits right after the last typed letter */
+.typing-caret{
+    display: inline-block;
+    width: .08em;
+    height: 1em;
+    margin-left: .08em;
+    vertical-align: -0.12em;
+    background-color: white;
+    animation: blink-caret .75s step-end infinite;
+}
+
 #logoImage{
-   
        animation: spin 4s;
+}
 
-}
 @keyframes spin {
-    0%  {-webkit-transform: rotate(0deg);}
-    100% {-webkit-transform: rotate(360deg);} 
-}
-@keyframes typing {
-  from { width: 0 }
-  to { width: 100% }
+    0%  {-webkit-transform: rotate(0deg); transform: rotate(0deg);}
+    100% {-webkit-transform: rotate(360deg); transform: rotate(360deg);}
 }
 
 /* The typewriter cursor effect */
 @keyframes blink-caret {
-  from, to { border-color: transparent }
-  30% { border-color: white }
+  from, to { opacity: 0 }
+  30% { opacity: 1 }
 }

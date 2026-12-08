@@ -184,7 +184,8 @@ function ListARetreat() {
    const params = useParams();
    const userId = params.id;
    const navigate= useNavigate()
-   
+   const toDateOnlyTimestamp = (e) =>
+  Timestamp.fromDate(new Date(Date.UTC(e.year(), e.month(), e.date(), 12)));
   const wholeYear =(e)=>{
      if(e.target.value=="Yes"){
     setYearRound(true)
@@ -795,20 +796,13 @@ const doesRoom5Exist=(e)=>{
     const doubleValueFloat = parseFloat(event.target.value);
     setTotalPriceRoom5(doubleValueFloat)
    }
-     const startAtDate=(e)=>{
-    const timestamp = Timestamp.fromDate(new Date(e));
-    setMonth(e.format('MMMM'))
-
-    setYear(e.format('YYYY'))
-          
-    setStartDate(timestamp)
-  
-
-
+const startAtDate = (e) => {
+  setMonth(e.format('MMMM'))
+  setYear(e.format('YYYY'))
+  setStartDate(toDateOnlyTimestamp(e))
 }
-const endAtDate=(e)=>{
-  const timestamp1 = Timestamp.fromDate(new Date(e));
- setEndDate(timestamp1)
+const endAtDate = (e) => {
+  setEndDate(toDateOnlyTimestamp(e))
 }
 
  

@@ -612,26 +612,30 @@ function RetreatDetails() {
            })
 
     const [emailHostModal, setEmailHostModal] = useState(false);
-   const startAtDate=(e)=>{
-     const timestamp = Timestamp.fromDate(new Date(e));
+ const toDateOnlyTimestamp=(e)=>{
+     return Timestamp.fromDate(new Date(Date.UTC(e.year(), e.month(), e.date(), 12)));
+  }
+
+  const startAtDate=(e)=>{
+     const timestamp = toDateOnlyTimestamp(e);
      setMonth(e.format('MMMM'))
-     
-    setYear(e.format('YYYY'))
+     setYear(e.format('YYYY'))
      setStartDate(timestamp)
-   
- 
- 
- }
- const startRetreatDate=(e)=>{
-     const timestamp = Timestamp.fromDate(new Date(e));
+  }
+
+  const startRetreatDate=(e)=>{
+     const timestamp = toDateOnlyTimestamp(e);
      setMonth(e.format('MMMM'))
-     
-    setYear(e.format('YYYY'))
+     setYear(e.format('YYYY'))
      setStartDate(timestamp)
-   
- 
- 
- }
+  }
+   const endAtDate=(e)=>{
+     setEndDate(toDateOnlyTimestamp(e))
+  }
+
+  const endRetreatDate=(e)=>{
+     setEndDate(toDateOnlyTimestamp(e))
+  }
  const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 const nights =
@@ -738,14 +742,7 @@ const handleReadMoreKindClick = () => {
            console.error("Error deleting image: ", error);
          });
       }
- const endAtDate=(e)=>{
-   const timestamp1 = Timestamp.fromDate(new Date(e));
-  setEndDate(timestamp1)
- }
-  const endRetreatDate=(e)=>{
-   const timestamp1 = Timestamp.fromDate(new Date(e));
-  setEndDate(timestamp1)
- }
+
  const pricing1 =(event)=>{
     const doubleValueFloat = parseFloat(event.target.value);
     setPriceRoom1(doubleValueFloat)
@@ -1025,8 +1022,9 @@ const saveChanges=(e)=>{
       city:city,
       nearestAirport:nearestAirport,
       createdAt: serverTimestamp(),
-      startAt:startDate,
-      endAt:endDate,
+      // Keep the existing dates unless new ones were picked in the edit form
+      startAt:startDate ?? startAt,
+      endAt:endDate ?? endAt,
       message1:message1,
       message2:message2,
       message3:message3,
@@ -1339,7 +1337,7 @@ useEffect(()=>{
         setFormData({
            user_name: "",
     user_email: guestEmail,
-    user_message: `Hello, I am interested in attending your retreat called ${retreatName} in ${country} in ${startAt?.toDate()?.toLocaleDateString('en-US')}. Please let me know if there is availability and any additional information I should know. Thank you!`,
+    user_message: `Hello, I am interested in attending your retreat called ${retreatName} in ${country} in ${startAt?.toDate()?.toLocaleDateString('en-US', { timeZone: 'UTC' })}. Please let me know if there is availability and any additional information I should know. Thank you!`,
         })
     
             const profilePicRef = ref(storage, `/profilePic/${hostId}/profile.jpg`);
@@ -1462,7 +1460,7 @@ useEffect(()=>{
 
   /* ------------------------- Derived values for display ------------------------ */
   const typeList = Array.isArray(retreatType) ? retreatType : retreatType ? [retreatType] : [];
-  const dateOpts = { year: 'numeric', month: 'long', day: 'numeric' } as const;
+  const dateOpts = { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' } as const;
   const startLabel = startAt?.toDate()?.toLocaleDateString('en-US', dateOpts);
   const endLabel = endAt?.toDate()?.toLocaleDateString('en-US', dateOpts);
   const dateRange = [startLabel, endLabel].filter(Boolean).join(' – ');

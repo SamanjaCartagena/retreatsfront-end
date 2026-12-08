@@ -12,7 +12,7 @@ import FacebookIcon from '@mui/icons-material/Facebook';
 import InstagramIcon from '@mui/icons-material/Instagram';
 import TwitterIcon from '@mui/icons-material/Twitter';
 import YoutubeIcon from '@mui/icons-material/YouTube';
-import { UserPen } from 'lucide-react';
+import { UserPen, ChevronDown, LogOut } from 'lucide-react';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 
 import logo from '../assets/logoretreat.png'
@@ -188,16 +188,13 @@ const [id,setId]=useState('');
       setLogout(true);
     });
   }
-  // Add scroll event listener
-  if (typeof window !== "undefined") {
-    window.addEventListener("scroll", () => {
-      if (window.scrollY > 10) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
-    });
-  }
+  // Track scroll position once (instead of adding a new listener on every render).
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 10);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   useEffect(()=>{
     onAuthStateChanged(auth, async (user) => {
           if  (user) {
@@ -230,150 +227,125 @@ const [id,setId]=useState('');
 
   },[])
 
+  /* ------------------------------ Shared styles ------------------------------ */
+  const menuItemCls =
+    "block w-full px-4 py-2.5 text-left text-sm text-stone-700 data-focus:bg-lime-50 data-focus:text-lime-800 data-focus:outline-hidden";
+  const sheetLinkCls =
+    "w-full justify-start rounded-xl border border-stone-200 bg-white px-4 py-3 text-base font-medium text-stone-800 shadow-none hover:bg-lime-700 hover:text-white";
+  const modalCardCls = "mt-20 w-96 max-w-full rounded-2xl bg-white p-6 text-left";
+  const modalLabelCls = "mb-1.5 mt-4 block text-sm font-medium text-stone-700";
+  const modalPrimaryCls = "flex-1 bg-lime-700 text-white hover:bg-lime-800";
+  const modalSecondaryCls = "flex-1 border border-lime-700 bg-white text-lime-700 hover:bg-lime-50";
+  const socialCls = `rounded-full p-1.5 transition-colors ${isScrolled ? "hover:bg-lime-50 hover:text-lime-700" : "hover:bg-white/20"}`;
+
   return (
     <div>
     <header
-      className={`fixed top-0 w-full z-50 transition-all duration-300 backdrop-blur-md bg-transparent  ${
-        isScrolled ? "font-bold  shadow-sm py-3 text-lime-700" : "bg-transparent py-5 text-white"
+      className={`fixed top-0 z-50 w-full transition-all duration-300 ${
+        isScrolled
+          ? "bg-white/90 py-2 text-stone-800 shadow-sm backdrop-blur-md"
+          : "bg-gradient-to-b from-black/60 to-transparent py-4 text-white"
       }`}
     >
+      <div className="container mx-auto flex items-center justify-between gap-3 px-4">
 
-
-      <div className="container flex items-center justify-between">
-        <div className="flex items-center gap-2 cursor-pointer" onClick={home}>
-          <div className="hidden md:block" onClick={home}>
-            <h1 className="text-xl font-serif font-bold  text-white tracking-widest">
-              Retreats <span className=" text-xl  font-bold">Around The World</span>
-            </h1>
-          </div>
+        {/* Logo (always) + site name (tablet and up) */}
+        <div
+          className="flex shrink-0 cursor-pointer items-center gap-3"
+          onClick={home}
+          role="link"
+          aria-label="Retreats Around The World – home"
+        >
+          <img
+            src={logo}
+            alt="Retreats Around The World"
+            className={`rounded-full bg-white object-contain shadow-sm ring-1 ring-black/5 transition-all duration-300 ${
+              isScrolled ? "h-10 w-10" : "h-12 w-12"
+            }`}
+          />
+          <span className="hidden font-serif text-xl font-bold tracking-wide md:block">
+            Retreats <span className="font-normal">Around The World</span>
+          </span>
         </div>
 
-           <div className="flex items-right">
-          <div className="hidden md:flex items-center gap-2"></div>
-           {logout &&  <Link to={`/adminpage/${id}`} className="text-sm  underline mt-2" >
+        <div className="flex min-w-0 items-center gap-1 md:gap-3">
+          {logout && (
+            <Link
+              to={`/adminpage/${id}`}
+              className="max-w-[9rem] truncate text-sm font-medium underline-offset-4 hover:underline md:max-w-[14rem]"
+            >
               Welcome {firstName}
-            </Link>}
-           {logout &&  <Button variant="ghost" size="sm" className="text-sm " onClick={loggedout}>
-              Log Out
-            </Button>}
-          </div>
-        <div className="flex items-center gap-4">
-          <div className="hidden md:flex items-center gap-2">
-           
+            </Link>
+          )}
+          {logout && (
+            <Button variant="ghost" size="sm" className="text-sm" onClick={loggedout} aria-label="Log out">
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Log Out</span>
+            </Button>
+          )}
+
+          {/* Desktop navigation */}
+          <div className="hidden items-center gap-1 md:flex">
             <Menu as="div" className="relative inline-block">
-      <MenuButton className="inline-flex w-full justify-center border-0  px-3 py-2 text-sm font-semibold  " >
-        <UserPen />
-              Add a Venue, Retreat or Service
-      </MenuButton>
+              <MenuButton
+                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                  isScrolled
+                    ? "border-lime-700 text-lime-700 hover:bg-lime-700 hover:text-white"
+                    : "border-white/70 text-white hover:bg-white hover:text-lime-800"
+                }`}
+              >
+                <UserPen className="h-4 w-4" aria-hidden="true" />
+                Add a Venue, Retreat or Service
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              </MenuButton>
 
-      <MenuItems
-        transition
-        className="absolute right-0 z-10 mt-2 w-56 origin-top-right rounded-md bg-lime-800 opacity-90 data-focus:outline-hidden text-white outline-1 -outline-offset-1 data-focus:text-white transition data-closed:scale-95 data-closed:transform data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-75 data-leave:ease-in"
-      >
-        <div className="py-1">
-          <MenuItem >
-            <a
-              href="#"
-              className="block px-4 py-2 text-sm  data-focus:bg-white/5 data-focus:text-white data-focus:outline-hidden"
-              onClick={()=>setModalProfile(true)}
-            >
-              Sign Up / Sign In
-            </a>
-          </MenuItem>
-          <Link to='/host'>
-          <MenuItem>
-            <a
-              href="#"
-              className="block px-4 py-2 text-sm  data-focus:bg-white/5 data-focus:text-white data-focus:outline-hidden"
+              <MenuItems
+                transition
+                className="absolute right-0 z-10 mt-2 w-60 origin-top-right overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-lg outline-hidden transition data-closed:scale-95 data-closed:transform data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-75 data-leave:ease-in"
+              >
+                <MenuItem>
+                  <button
+                    type="button"
+                    className={`${menuItemCls} border-b border-stone-100 font-semibold text-lime-800`}
+                    onClick={()=>setModalProfile(true)}
+                  >
+                    Sign Up / Sign In
+                  </button>
+                </MenuItem>
+                <MenuItem><Link to="/host" className={menuItemCls}>Hosts</Link></MenuItem>
+                <MenuItem><Link to="/guides" className={menuItemCls}>Guides/Mentors/Healers</Link></MenuItem>
+                <MenuItem><Link to="/guests" className={menuItemCls}>Guests</Link></MenuItem>
+                <MenuItem><Link to="/" className={menuItemCls}>Blog</Link></MenuItem>
+                <MenuItem><Link to="/events" className={menuItemCls}>Events</Link></MenuItem>
+                <MenuItem><Link to="/ecotourism" className={menuItemCls}>Eco Tourism</Link></MenuItem>
+                <MenuItem><Link to="/retreatcenters" className={menuItemCls}>Retreat Centers</Link></MenuItem>
+              </MenuItems>
+            </Menu>
 
-            >
-              Hosts
-            </a>
-          </MenuItem>
-          </Link>
-          <Link to="/guides">
-          <MenuItem>
-            <a
-              href="#"
-              className="block px-4 py-2 text-sm  data-focus:bg-white/5 data-focus:text-white data-focus:outline-hidden"
-            >
-              Guides/Mentors/Healers
-            </a>
-          </MenuItem>
-          </Link>
-          <Link to="/guests">
-          <MenuItem>
-            <a
-              href="#"
-              className="block px-4 py-2 text-sm  data-focus:bg-white/5 data-focus:text-white data-focus:outline-hidden"
-            >
-              Guests
-            </a>
-          </MenuItem>
-          </Link>
-          <Link to='/'>
-            <MenuItem>
-            <a
-              href="#"
-              className="block px-4 py-2 text-sm  data-focus:bg-white/5 data-focus:text-white data-focus:outline-hidden"
-            >
-              Blog
-            </a>
-          </MenuItem>
-          </Link>
-          <Link to='/events'>
-            <MenuItem>
-            <a
-              href="#"
-              className="block px-4 py-2 text-sm  data-focus:bg-white/5 data-focus:text-white data-focus:outline-hidden"
-            >
-              Events
-            </a>
-          </MenuItem>
-          </Link>
-          <Link to="/ecotourism">
-          <MenuItem>
-            <a
-              href="#"
-              className="block px-4 py-2 text-sm  data-focus:bg-white/5 data-focus:text-white data-focus:outline-hidden"
-            >
-              Eco Tourism
-            </a>
-          </MenuItem>
-          </Link>
-          
-          <Link to='/retreatcenters'>
-            <MenuItem>
-            <a
-              href="#"
-              className="block px-4 py-2 text-sm  data-focus:bg-white/5 data-focus:text-white data-focus:outline-hidden"
-            >
-              Retreat Centers
-            </a>
-          </MenuItem>
-          </Link>
-          
-       
-          
-        </div>
-      </MenuItems>
-    </Menu>
-           
-            
-            <FacebookIcon style={{margin:'5px', cursor:'pointer',}}  onClick={() => window.open('https://www.facebook.com/profile.php?id=61565593366494', '_blank')} />
-            <InstagramIcon style={{margin:'5px', cursor:'pointer'}} onClick={() => window.open('https://www.instagram.com/retreats_around_the_world/', '_blank')} />
-            <TwitterIcon style={{margin:'5px', cursor:'pointer', }} onClick={() => window.open('https://x.com/Retreats_World', '_blank')} />
-              <YoutubeIcon style={{margin:'5px', cursor:'pointer', }} onClick={() => window.open('https://www.youtube.com/@retreatsaroundtheworld', '_blank')} />
+            <div className="ml-1 flex items-center">
+              <button type="button" aria-label="Facebook" className={socialCls} onClick={() => window.open('https://www.facebook.com/profile.php?id=61565593366494', '_blank')}>
+                <FacebookIcon fontSize="small" />
+              </button>
+              <button type="button" aria-label="Instagram" className={socialCls} onClick={() => window.open('https://www.instagram.com/retreats_around_the_world/', '_blank')}>
+                <InstagramIcon fontSize="small" />
+              </button>
+              <button type="button" aria-label="X (Twitter)" className={socialCls} onClick={() => window.open('https://x.com/Retreats_World', '_blank')}>
+                <TwitterIcon fontSize="small" />
+              </button>
+              <button type="button" aria-label="YouTube" className={socialCls} onClick={() => window.open('https://www.youtube.com/@retreatsaroundtheworld', '_blank')}>
+                <YoutubeIcon fontSize="small" />
+              </button>
+            </div>
           </div>
-          
+
+          {/* Mobile menu */}
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
             <SheetTrigger asChild>
               <Button
                 variant="outline"
                 size="icon"
-                className="md:hidden rounded-full text-lime-700"
+                className="shrink-0 rounded-full border-white/60 bg-white text-lime-700 shadow-sm md:hidden"
                 onClick={() => setIsOpen(!isOpen)}
-                
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -393,123 +365,110 @@ const [id,setId]=useState('');
                 <span className="sr-only">Toggle menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="right">
-              <div className="grid gap-4 py-4">
-                <div className="space-y-4">
-                  <div className="grid items-center gap-2 mb-6">
-                    <div className="  flex items-center justify-center">
-                      <img src={logo} style={{width:'60px', height:'60px'}} onClick={homePage}/>
-                    </div>
-                    
-                    <h2 className="font-serif text-lg font-semibold">Retreats Around The World</h2>
-                  </div>
-                          
+            <SheetContent side="right" className="bg-stone-50">
+              <div className="py-4">
+                <div className="mb-8 flex flex-col items-center gap-3 text-center">
+                  <img
+                    src={logo}
+                    alt="Retreats Around The World"
+                    className="h-20 w-20 cursor-pointer rounded-full bg-white object-contain shadow-sm ring-1 ring-black/5"
+                    onClick={homePage}
+                  />
+                  <h2 className="font-serif text-lg font-semibold text-stone-900">Retreats Around The World</h2>
+                </div>
 
-                  <Button className="w-full justify-start p-2 border-2 hover:bg-lime-700 " onClick={openSesame}>
-                    Sign Up/Sign in
+                <div className="flex flex-col gap-3">
+                  <Button className="w-full justify-center rounded-xl bg-lime-700 px-4 py-3 text-base font-semibold text-white hover:bg-lime-800" onClick={openSesame}>
+                    Sign Up / Sign In
                   </Button>
-                  
-                            <Link to='/host' className="mt-2" >
-
-                  <Button  className="w-full justify-start p-2 border-2 hover:bg-lime-700 " onClick={()=>setIsOpen(false)} >
-                    Hosts
-                  </Button>
+                  <Link to='/host'>
+                    <Button className={sheetLinkCls} onClick={()=>setIsOpen(false)}>Hosts</Button>
                   </Link>
-                                              <Link to='/guides' className="mt-2">
-
-                  <Button  className="w-full justify-start p-2 border-2 hover:bg-lime-700 " onClick={()=>setIsOpen(false)} >
-                    Guides
-                  </Button>
+                  <Link to='/guides'>
+                    <Button className={sheetLinkCls} onClick={()=>setIsOpen(false)}>Guides</Button>
                   </Link>
-                                                                <Link to='/guests' className="mt-2">
-
-                  <Button  className="w-full justify-start p-2 border-2 hover:bg-lime-700 "onClick={()=>setIsOpen(false)} >
-                    Guests
-                  </Button>
+                  <Link to='/guests'>
+                    <Button className={sheetLinkCls} onClick={()=>setIsOpen(false)}>Guests</Button>
                   </Link>
-                  <Link to='/retreatcenter' className="mt-2">
+                  <Button className={sheetLinkCls} onClick={retreatcenter}>Retreat Centers</Button>
+                </div>
 
-                  <Button  className="w-full justify-start p-2 border-2 hover:bg-lime-700 " onClick={retreatcenter}>
-                    Retreat Centers
-                  </Button>
-                  </Link>
-
-             
+                <div className="mt-8 flex items-center justify-center gap-2 text-stone-600">
+                  <button type="button" aria-label="Facebook" className="rounded-full p-2 hover:bg-lime-50 hover:text-lime-700" onClick={() => window.open('https://www.facebook.com/profile.php?id=61565593366494', '_blank')}>
+                    <FacebookIcon />
+                  </button>
+                  <button type="button" aria-label="Instagram" className="rounded-full p-2 hover:bg-lime-50 hover:text-lime-700" onClick={() => window.open('https://www.instagram.com/retreats_around_the_world/', '_blank')}>
+                    <InstagramIcon />
+                  </button>
+                  <button type="button" aria-label="X (Twitter)" className="rounded-full p-2 hover:bg-lime-50 hover:text-lime-700" onClick={() => window.open('https://x.com/Retreats_World', '_blank')}>
+                    <TwitterIcon />
+                  </button>
+                  <button type="button" aria-label="YouTube" className="rounded-full p-2 hover:bg-lime-50 hover:text-lime-700" onClick={() => window.open('https://www.youtube.com/@retreatsaroundtheworld', '_blank')}>
+                    <YoutubeIcon />
+                  </button>
                 </div>
               </div>
             </SheetContent>
           </Sheet>
-          
         </div>
-        
       </div>
-     
-        <div>
- 
-        </div>
     </header>
-     <Modal isOpen={modalProfile} onClose={()=>setModalProfile(false)} >
-                  <div className="justify-center items-center text-center p-4 bold text-lg">
-                    <br/>
 
-        <h1 className="mt-20">
-                Create a Profile
-                </h1>
-                <label className="text-align-left m-2 text-sm">Email</label>
-                <Input type="email" placeholder="Email" onChange={(e)=> setEmail(e.target.value)}/>
-                 <label className="text-align-left m-2 text-sm" >Password</label>
-                <Input type="password" placeholder="***************" onChange={(e)=>setPassword(e.target.value)}/>
-                <label className="text-align-left m-2 text-sm">Confirm Password</label>
-                <Input type="password" placeholder="***************" onChange={(e)=>setConfirmPassword(e.target.value)} />
-                <br/>
-                <Button className="w-40 bg-lime-700 hover:bg-lime-800 m-2" onClick={create}>Create</Button>
-                                <Button className="w-40 bg-lime-700 hover:bg-lime-800 m-2 zIndex-1000" onClick={signin}>Sign In</Button>
+    {/* ------------------------------ Create profile ------------------------------ */}
+    <Modal isOpen={modalProfile} onClose={()=>setModalProfile(false)} >
+      <div className={modalCardCls}>
+        <h1 className="font-serif text-2xl text-stone-900">Create a Profile</h1>
+        <p className="mt-1 text-sm text-stone-500">Join Retreats Around The World.</p>
+        <label className={modalLabelCls}>Email</label>
+        <Input type="email" placeholder="Email" onChange={(e)=> setEmail(e.target.value)}/>
+        <label className={modalLabelCls}>Password</label>
+        <Input type="password" placeholder="***************" onChange={(e)=>setPassword(e.target.value)}/>
+        <label className={modalLabelCls}>Confirm Password</label>
+        <Input type="password" placeholder="***************" onChange={(e)=>setConfirmPassword(e.target.value)} />
+        <div className="mt-6 flex gap-3">
+          <Button className={modalPrimaryCls} onClick={create}>Create</Button>
+          <Button className={modalSecondaryCls} onClick={signin}>Sign In</Button>
+        </div>
+      </div>
+    </Modal>
 
-                </div>
-      </Modal>
-       
-    <Modal   isOpen={signInModal} onClose={()=>setSignInModal(false)} >
-                  <div style={{width:'100%',}} className="justify-center items-center text-center p-4 bold text-lg">
+    {/* ---------------------------------- Sign in --------------------------------- */}
+    <Modal isOpen={signInModal} onClose={()=>setSignInModal(false)} >
+      <div className={modalCardCls}>
+        <h1 className="font-serif text-2xl text-stone-900">Sign In</h1>
+        <p className="mt-1 text-sm text-stone-500">Welcome back.</p>
+        <label className={modalLabelCls}>Email</label>
+        <Input type="email" placeholder="Email" onChange={(e)=> setEmail(e.target.value)}/>
+        <label className={modalLabelCls}>Password</label>
+        <Input type="password" placeholder="***************" onChange={(e)=>setPassword(e.target.value)}/>
+        <button type="button" className="mt-3 text-sm font-medium text-lime-700 hover:underline" onClick={forgot}>
+          Forgot Password?
+        </button>
+        <div className="mt-6 flex gap-3">
+          <Button className={modalPrimaryCls} onClick={signinreal}>Sign In</Button>
+          <Button className={modalSecondaryCls} onClick={createProfile}>Create</Button>
+        </div>
+      </div>
+    </Modal>
 
-        <h1 className="mt-20">
-                Sign In
-                </h1>
-                <label className="text-align-left m-2 text-sm">Email</label>
-                <Input type="email" placeholder="Email" onChange={(e)=> setEmail(e.target.value)}/>
-                 <label className="text-align-left m-2 text-sm" >Password</label>
-                <Input type="password" placeholder="***************" onChange={(e)=>setPassword(e.target.value)}/>
-             
-                <br/>
-                                 <label className="text-align-left float-left  text-sm text-red-500 cursor-pointer" onClick={forgot}>Forgot Password?</label><br/>
-                                 <br/>
-
-                <Button className="w-40 bg-lime-700 hover:bg-lime-800 m-2" onClick={createProfile}>Create</Button>
-                                <Button className="w-40 bg-lime-700 hover:bg-lime-800 m-2" onClick={signinreal}>Sign In</Button>
-
-                </div>
-      </Modal>
-       <Modal isOpen={isModalOpen} onClose={closeModal}>
-          <div style={{width:'100%',}} className="justify-center items-center text-center p-4 bold text-lg">
-            <h1 className="mt-20">
-                Sign out Successful!
-                </h1>
-            </div>
-            </Modal>
-            <Modal isOpen={resetPassword} onClose={()=>setResetPassword(false)}>
-                        <div style={{width:'100%',}} className="justify-center items-center text-center p-4 bold text-lg">
-                                    <h1 className="mt-20">
-                We have sent you an email to reset your password! Please check your inbox and spam.
-                </h1>
-              </div>
-            </Modal>
-            <Modal isOpen={noEmail} onClose={()=>setNoEmail(false)}>
-                        <div style={{width:'100%',}} className="justify-center items-center text-center p-4 bold text-lg">
-                                    <h1 className="mt-20">
-                
-                Please type an email address!
-                </h1>
-              </div>
-            </Modal>
+    {/* ------------------------------ Status messages ----------------------------- */}
+    <Modal isOpen={isModalOpen} onClose={closeModal}>
+      <div className={`${modalCardCls} text-center`}>
+        <h1 className="font-serif text-xl text-stone-900">Sign out Successful!</h1>
+      </div>
+    </Modal>
+    <Modal isOpen={resetPassword} onClose={()=>setResetPassword(false)}>
+      <div className={`${modalCardCls} text-center`}>
+        <h1 className="font-serif text-xl text-stone-900">
+          We have sent you an email to reset your password! Please check your inbox and spam.
+        </h1>
+      </div>
+    </Modal>
+    <Modal isOpen={noEmail} onClose={()=>setNoEmail(false)}>
+      <div className={`${modalCardCls} text-center`}>
+        <h1 className="font-serif text-xl text-stone-900">Please type an email address!</h1>
+      </div>
+    </Modal>
     </div>
   );
 }
