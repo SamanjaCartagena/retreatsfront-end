@@ -1,6 +1,6 @@
 import React, { useRef } from 'react'
 import {useEffect, useState} from 'react'
-import { collection, query, getDocs, orderBy, limit, startAfter,  where, and, or, endBefore, limitToLast} from 'firebase/firestore';
+import { collection, query, getDocs, orderBy, limit, startAfter,  where, and, or, endBefore, limitToLast, addDoc, serverTimestamp} from 'firebase/firestore';
 import {db, storage} from '../../firebase.js';  
 import ImageModal from '../ImageModal.js';
 import {useParams} from 'react-router-dom';
@@ -13,6 +13,229 @@ import { getDownloadURL, listAll, ref, StorageReference, deleteObject } from 'fi
 import Modal from '../Modal.js';
 import { Input } from '../ui/input.js';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
+import dayjs from 'dayjs';
+import StripeCheckout from 'react-stripe-checkout';
+import { MapPin, Camera, Plane, Mail, ShieldCheck, Leaf, ListChecks, Utensils, Users, BedDouble, Check, ChevronDown, ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
+
+/* -------------------------------------------------------------------------- */
+/*  Presentation helpers                                                       */
+/* -------------------------------------------------------------------------- */
+
+const STRIPE_KEY = 'pk_live_51UKjoV7aU9DNgnpHlTFTW847Ns2CVVSrOZ8XXVx5sgXrkZyaMIZdSw9jp3NmCDMWbNK9RMRogwH7lRLAKmHbSgaB009220tPJm';
+const BOOKING_SERVER_URL = 'https://retreat-server-cc2646f08902.herokuapp.com/book-retreat';
+/* Firestore collection that records which nights of which room are taken. */
+const BOOKINGS_COLLECTION = 'centerBookings';
+const DATE_KEY = 'YYYY-MM-DD';
+
+const btnPrimary =
+  'bg-lime-700 text-white hover:bg-lime-800 shadow-sm transition-colors';
+const btnOutline =
+  'border border-lime-700 bg-white text-lime-700 hover:bg-lime-50 transition-colors';
+const inputCls =
+  'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-sm focus:border-lime-700 focus:outline-none focus:ring-2 focus:ring-lime-700/20';
+const labelCls = 'mb-1.5 block text-sm font-medium text-stone-700';
+
+const fmt = (v: any) => {
+  const n = Number(v);
+  return v !== '' && v != null && !isNaN(n) ? n.toLocaleString('en-US') : v ?? '';
+};
+
+function Section({ title, icon: Icon, children, className = '' }: any) {
+  return (
+    <section className={`min-w-0 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8 ${className}`}>
+      {title && (
+        <h2 className="mb-5 flex items-center gap-2.5 font-serif text-2xl text-stone-900">
+          {Icon && <Icon className="h-5 w-5 shrink-0 text-lime-700" aria-hidden="true" />}
+          {title}
+        </h2>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/* Clamps long text and only shows the toggle when there is actually more to read. */
+function ExpandableText({ children, lines = 3, className = '' }: any) {
+  const [open, setOpen] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !open) setOverflowing(el.scrollHeight > el.clientHeight + 1);
+  }, [children, open]);
+
+  const clamp = lines === 6 ? 'line-clamp-6' : 'line-clamp-3';
+
+  return (
+    <div className={className}>
+      <div ref={ref} className={`whitespace-pre-line break-words leading-relaxed text-stone-700 ${open ? '' : clamp}`}>
+        {children}
+      </div>
+      {(overflowing || open) && (
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-lime-700 hover:text-lime-800"
+        >
+          {open ? 'Read less' : 'Read more'}
+          <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/*
+ * Month calendar for picking a stay.
+ * - `bookedNights` is a Set of 'YYYY-MM-DD' strings: nights that are already taken.
+ * - First click sets check-in, second click sets check-out. A stay can end on a
+ *   date whose night is taken (you leave that morning) but can never span one.
+ */
+function AvailabilityCalendar({ bookedNights, checkIn, checkOut, onChange }: any) {
+  const today = dayjs().startOf('day');
+  const [month, setMonth] = useState(today.startOf('month'));
+
+  const first = month.startOf('month');
+  const cells = [
+    ...Array(first.day()).fill(null),
+    ...Array.from({ length: month.daysInMonth() }, (_, i) => first.add(i, 'day')),
+  ];
+
+  const isBooked = (d: any) => bookedNights.has(d.format(DATE_KEY));
+  const rangeFree = (from: any, to: any) => {
+    for (let d = from; d.isBefore(to, 'day'); d = d.add(1, 'day')) {
+      if (isBooked(d)) return false;
+    }
+    return true;
+  };
+  const pickingCheckOut = checkIn && !checkOut;
+  const canEndStay = (d: any) => pickingCheckOut && d.isAfter(checkIn, 'day') && rangeFree(checkIn, d);
+
+  const pick = (d: any) => {
+    if (canEndStay(d)) onChange(checkIn, d);
+    else if (!isBooked(d)) onChange(d, null);
+  };
+
+  return (
+    <div>
+      <div className="mb-3 flex items-center justify-between">
+        <button
+          type="button"
+          aria-label="Previous month"
+          disabled={!month.isAfter(today, 'month')}
+          onClick={() => setMonth(month.subtract(1, 'month'))}
+          className="rounded-full p-1.5 text-stone-700 hover:bg-stone-100 disabled:cursor-not-allowed disabled:text-stone-300 disabled:hover:bg-transparent"
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <p className="font-serif text-lg text-stone-900">{month.format('MMMM YYYY')}</p>
+        <button
+          type="button"
+          aria-label="Next month"
+          onClick={() => setMonth(month.add(1, 'month'))}
+          className="rounded-full p-1.5 text-stone-700 hover:bg-stone-100"
+        >
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-7 text-center text-xs font-semibold uppercase text-stone-400">
+        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+          <span key={d} className="py-1">{d}</span>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 gap-y-1">
+        {cells.map((d, i) => {
+          if (!d) return <span key={`blank-${i}`} />;
+          const past = d.isBefore(today, 'day');
+          const booked = isBooked(d);
+          const selectable = !past && (canEndStay(d) || !booked);
+          const isStart = checkIn && d.isSame(checkIn, 'day');
+          const isEnd = checkOut && d.isSame(checkOut, 'day');
+          const inRange = checkIn && checkOut && d.isAfter(checkIn, 'day') && d.isBefore(checkOut, 'day');
+
+          let look = 'text-stone-800 hover:bg-stone-100';
+          if (isStart || isEnd) look = 'bg-lime-700 font-semibold text-white';
+          else if (inRange) look = 'bg-lime-100 text-lime-900';
+          else if (!selectable) look = `cursor-not-allowed text-stone-300 ${booked && !past ? 'line-through' : ''}`;
+
+          return (
+            <button
+              type="button"
+              key={d.format(DATE_KEY)}
+              disabled={!selectable}
+              onClick={() => pick(d)}
+              aria-label={`${d.format('MMMM D, YYYY')}${booked && !past ? ' – booked' : ''}`}
+              aria-pressed={!!(isStart || isEnd)}
+              className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors ${look}`}
+            >
+              {d.date()}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-500">
+        <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-lime-700" /> Your stay</span>
+        <span className="inline-flex items-center gap-1.5"><span className="text-stone-300 line-through">12</span> Booked</span>
+      </div>
+    </div>
+  );
+}
+
+function CenterRoomCard({ n, images, onImageClick, nightly, price, description, hasPackage, packagePrice, children }: any) {
+  const shown = images.slice(0, 2);
+  const extra = images.length - shown.length;
+  return (
+    <article className="min-w-0 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+      {shown.length > 0 && (
+        <div className={`grid gap-1 ${shown.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {shown.map((url: string, i: number) => (
+            <button
+              type="button"
+              key={i}
+              onClick={() => onImageClick(i)}
+              className={`group relative overflow-hidden bg-stone-200 ${shown.length > 1 ? 'aspect-[4/3]' : 'aspect-[16/9]'}`}
+            >
+              <img
+                src={url}
+                alt="Retreats Around The World"
+                className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              />
+              {extra > 0 && i === shown.length - 1 && (
+                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white">
+                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />+{extra} more
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <p className="text-xs font-semibold uppercase tracking-widest text-lime-700">Room {n} / Package {n}</p>
+          <div className="text-right">
+            {nightly && (
+              <p className="font-serif text-3xl text-stone-900">
+                ${fmt(price)} <span className="font-sans text-sm text-stone-500">/ night</span>
+              </p>
+            )}
+            {hasPackage && (
+              <p className="mt-1 text-sm text-stone-600">Package {n}: <strong className="text-stone-900">${fmt(packagePrice)}</strong></p>
+            )}
+            {!nightly && !hasPackage && <p className="text-sm text-stone-500">Inquire for pricing</p>}
+          </div>
+        </div>
+        {description && <ExpandableText className="mt-4">{description}</ExpandableText>}
+        {children && <div className="mt-5 flex flex-wrap items-center gap-3">{children}</div>}
+      </div>
+    </article>
+  );
+}
+
 
 function RetreatCenterDetails() {
   {  /***Retreat center information extraced from database */}
@@ -329,402 +552,499 @@ const passImageUrl5=(i)=>{
 
 
 }, [id, centerId])
-    
-   
-  return (          
-    <div className="container h-full lg:flex items-center md:grid-cols-2 md:justify-center sm:items-center sm:grid-cols-1  bg-transparent" style={{ backgroundColor:'lightGray', color:'black'}}>
 
-         <Modal isOpen={inquiryModal} onClose={()=>setInquiryModal(false)} >
-            <form className="bg-white p-6 rounded shadow-md w-96 mt-20" onSubmit={handleSubmit} ref={form}>
-              <label className="block text-gray-700 text-sm font-bold mb-2" >
-                Your Email
-              </label>
-              <Input type="email" name="user_email" required placeholder="Your email address" value={formData.user_email} onChange={handleInputChange} className="w-full p-2 border rounded mb-4" />
-              <textarea className="w-full h-32 p-2 border rounded mb-4" name="user_message"   onChange={handleInputChange} value={formData.user_message}  >
-              </textarea>
-              <input type="submit" value="Send Inquiry" className="bg-lime-700 hover:bg-white hover:text-lime-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline cursor-pointer" />
-            </form>
-            </Modal>
-            
-     
-     
-        <div className="container  mx-auto text-center">
-         <h1 className='text-4xl bold mt-20'> {nameOfCenter}</h1>
-         <br/>
-         
-<center>
-      <div className="grid grid-cols-1 md:grid-cols-2 sm:grid-cols-1 lg:grid-cols-3  gap-2   m-4 mt-6 justify-center align-center items-center justify-items-center" >
-  
-  {imageList.length > 0 &&  imageList.slice(0,6).map((imageUrl, index) => (
-             <div className="flex justify-center items-center lg:grid-cols-3 h-75  sm:w-full border-2 border-gray-300 rounded" key={index}>
-       <img className="w-full rounded  h-full  sm:w-full items-center cursor-pointer" src={imageUrl} alt="Retreats Around The World"  onClick={()=>viewAllPhotos(index)} key={index}/>
-      </div>
-))}
- <ImageModal isOpen={openList}  >
-                <ImageSlider slides={imageList} index={photoIndex} closeSlider={()=>setOpenList(false)}/>
+  /* --------------------------- Booking & availability --------------------------- */
+  const [openFood, setOpenFood] = useState(false)
+  const [bookings, setBookings] = useState<any[]>([])
+  const [availabilityError, setAvailabilityError] = useState(false)
+  const [selectedRoomN, setSelectedRoomN] = useState<number | null>(null)
+  const [checkIn, setCheckIn] = useState<any>(null)
+  const [checkOut, setCheckOut] = useState<any>(null)
+  const [paying, setPaying] = useState(false)
+  const bookingRef = useRef<HTMLDivElement>(null)
 
-                  </ImageModal>
- 
-</div>
-</center>
-<div className="container w-full h-full flex lg:flex items-center md:justify-center sm:items-center sm:grid-cols-1  bg-transparent">
- <Button className="bg-lime-700 hover:bg-white text-center sm:grid sm:w-full  lg:w-60  items-center hover:text-lime-700  text-white  m-2"  onClick={()=>viewAllPhotos(0)}>
-    View all photos
-  </Button>
-         <Button className="bg-lime-700 hover:bg-white hover:text-lime-700 sm:grid lg:w-60 text-center text-white m-2 justify-items: right" onClick={()=>setInquiryModal(true)}>Inquire</Button>
-   
+  // Load the nights that are already taken for this center.
+  useEffect(() => {
+    if (!centerId) return;
+    getDocs(query(collection(db, BOOKINGS_COLLECTION), where('centerId', '==', centerId)))
+      .then((snap) => {
+        const list: any[] = [];
+        snap.forEach((d) => list.push(d.data()));
+        setBookings(list);
+        setAvailabilityError(false);
+      })
+      .catch((error) => {
+        console.error('Could not load availability:', error);
+        setAvailabilityError(true);
+      });
+  }, [centerId])
 
-           </div>
-          
-         <br/>
-       {/** 
-             <Modal isOpen={emailHostModal} onClose={closeEmailHostModal}>
-          <div style={{width:'100%', position:'relative', top:'50%', left:'50%', transform:'translate(-50%, -50%)'}} className="justify-center items-center text-center p-4 bold text-lg">
-               <form>
-                  <input type="email" placeholder="Preferred Email" />
-                  <input type="First Name"/>
-                  <textarea>
+  const rooms = [
+    { n: 1, exists: centerRoom1Exists, images: imageListRoom1, open: passImageUrl1, nightly: centerNightRoom1, price: priceRoom1, description: accommodation1, hasPackage: package1Exists, packagePrice: pricePackage1 },
+    { n: 2, exists: centerRoom2Exists, images: imageListRoom2, open: passImageUrl2, nightly: centerNightRoom2, price: priceRoom2, description: accommodation2, hasPackage: package2Exists, packagePrice: pricePackage2 },
+    { n: 3, exists: centerRoom3Exists, images: imageListRoom3, open: passImageUrl3, nightly: centerNightRoom3, price: priceRoom3, description: accommodation3, hasPackage: package3Exists, packagePrice: pricePackage3 },
+    { n: 4, exists: centerRoom4Exists, images: imageListRoom4, open: passImageUrl4, nightly: centerNightRoom4, price: priceRoom4, description: accommodation4, hasPackage: package4Exists, packagePrice: pricePackage4 },
+    { n: 5, exists: centerRoom5Exists, images: imageListRoom5, open: passImageUrl5, nightly: centerNightRoom5, price: priceRoom5, description: accommodation5, hasPackage: package5Exists, packagePrice: pricePackage5 },
+  ].filter((r) => r.exists);
 
-                  </textarea>
-                </form>
+  // Only rooms with a nightly price can be booked by date; the rest stay "inquire".
+  const bookable = rooms.filter((r) => r.nightly && Number(r.price) > 0);
+  const selectedRoom = bookable.find((r) => r.n === selectedRoomN) ?? bookable[0];
 
-            </div>
-            </Modal>
-          
-             <Modal isOpen={notLogged} onClose={closeNotLogged} >
-          <div style={{width:'100%', position:'relative', top:'50%', left:'50%', transform:'translate(-50%, -50%)'}} className="justify-center items-center text-center p-4 bold text-lg">
-               <p>Please sign up or log in to contact {hostFirstName}</p>
+  const bookedNights = new Set<string>();
+  if (selectedRoom) {
+    bookings
+      .filter((b) => b.roomNumber === selectedRoom.n && b.checkIn && b.checkOut)
+      .forEach((b) => {
+        const end = dayjs(b.checkOut);
+        for (let d = dayjs(b.checkIn), i = 0; d.isBefore(end, 'day') && i < 366; d = d.add(1, 'day'), i++) {
+          bookedNights.add(d.format(DATE_KEY));
+        }
+      });
+  }
 
-            </div>
-            </Modal>
+  const nights = checkIn && checkOut ? checkOut.diff(checkIn, 'day') : 0;
+  const total = selectedRoom ? nights * Number(selectedRoom.price) : 0;
+  const placeLabel = [address, location].filter(Boolean).join(', ');
 
-            **/}
-          <h1 className='text-lg font-bold'>{nameOfCenter}</h1>
-          <h1 className='text-lg h-auto'>{address}</h1>
-                    <h1 className='text-lg h-auto'>{location}</h1>
-                    <h1 className='text-lg h-auto'>{welcomeMessage}</h1>
+  const chooseRoom = (n: number, scroll = false) => {
+    setSelectedRoomN(n);
+    setCheckIn(null);
+    setCheckOut(null);
+    if (scroll) bookingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
-               
-                   <center>
-          <div className="text-center w-full  lg:grid md:grid-cols-1 sm:grid-cols-1 justify-center align-center p-10 rounded-lg lg:flex sm:grid-cols-1 m-4 gap-4 items-center justify-items-center bg-white">
-                                                <p className='w-60 md:w-full sm:w-full p-2'>{kind}</p>
+  // Runs after Stripe hands back a card token: charge on the server, then record the dates.
+  const completeBooking = async (token: any) => {
+    if (!selectedRoom || !checkIn || !checkOut) return;
+    const room = selectedRoom;
+    const stay = { checkIn: checkIn.format(DATE_KEY), checkOut: checkOut.format(DATE_KEY) };
+    const stayNights = nights;
+    const amount = total;
+    setPaying(true);
+    try {
+      const response = await fetch(BOOKING_SERVER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token,
+          bookRetreat: {
+            name: `${nameOfCenter} – Room ${room.n}`,
+            email: token?.email,
+            price: amount,
+            productBy: nameOfCenter,
+            retreatId: centerId,
+            hostId: hostId,
+            bookingType: 'center',
+            centerId: centerId,
+            roomNumber: room.n,
+            checkIn: stay.checkIn,
+            checkOut: stay.checkOut,
+            nights: stayNights,
+          },
+        }),
+      });
+      if (!response.ok) throw new Error(`Payment server responded with ${response.status}`);
 
-                                    <h1 className='text-lg m-2'><strong>Inquire for Pricing and Availability</strong></h1>
+      // Payment went through – block the dates. No guest details are stored here
+      // because this collection is readable by every visitor.
+      let saved = true;
+      try {
+        await addDoc(collection(db, BOOKINGS_COLLECTION), {
+          centerId: centerId,
+          roomNumber: room.n,
+          checkIn: stay.checkIn,
+          checkOut: stay.checkOut,
+          nights: stayNights,
+          createdAt: serverTimestamp(),
+        });
+      } catch (error) {
+        saved = false;
+        console.error('Payment succeeded but the dates could not be saved:', error);
+      }
+      setBookings((prev) => [...prev, { centerId, roomNumber: room.n, ...stay }]);
+      setCheckIn(null);
+      setCheckOut(null);
 
-            <div>
-                        <div className='border-2 rounded w-full m-2 p-2'>   
-                          <h1 className='text-lg h-auto font-semibold p-4'>Facilities Provided</h1>
-                          <h1 className='text-lg h-auto '>{facilites}</h1>
+      // Tell the team who booked, through the same email template as inquiries.
+      emailjs
+        .send('service_9u700we', 'template_slv7qow', {
+          user_name: '',
+          user_email: token?.email,
+          user_message: `PAID BOOKING – ${nameOfCenter}, Room ${room.n}. Check-in ${stay.checkIn}, check-out ${stay.checkOut} (${stayNights} nights). Total $${amount}.${saved ? '' : ' NOTE: the dates could not be saved to the calendar – please block them manually.'}`,
+        }, { publicKey: 'iYI6t4bT28fP2liFc' })
+        .catch((error) => console.log('Booking email failed', error));
 
-                      </div>
-                      <div className='border-2 rounded w-full m-2 p-2'>   
-                          <h1 className='text-lg h-auto font-semibold sm:text-md'>Group Rate</h1>
-                          <h1 className='text-lg h-auto'>{groupRateRoom}</h1>
+      toast({
+        title: 'Booking confirmed',
+        description: `Room ${room.n} at ${nameOfCenter}, ${dayjs(stay.checkIn).format('MMM D')} – ${dayjs(stay.checkOut).format('MMM D, YYYY')}. A receipt is on its way to ${token?.email}.`,
+      });
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: 'Booking not completed',
+        description: 'Your payment could not be processed. Please try again or send an inquiry.',
+        variant: 'destructive',
+      });
+    } finally {
+      setPaying(false);
+    }
+  };
 
-                      </div>
-                      <div className='border-2 rounded w-full m-2 p-2'>   
-                          <h1 className='text-lg h-auto font-semibold'>Programs</h1>
-                          <h1 className='text-lg h-auto'>{dailySchedule}</h1>
-                      </div>
-                      <div className='border-2 rounded w-full m-2 p-2'>   
-                          <h1 className='text-lg h-auto font-semibold'>Food Information</h1>
-                          <h1 className='text-lg h-auto'>{foodInformation}</h1>
+  return (
+    <div className="min-h-screen w-full bg-stone-50 text-stone-800">
 
-                          
-                                 <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 gap-4 h-auto w-100% justify-center items-center justify-items-center align-center m-4">
+      {/* ------------------------------ Inquiry modal ------------------------------ */}
+      <Modal isOpen={inquiryModal} onClose={()=>setInquiryModal(false)} >
+        <form className="mt-20 w-96 max-w-full rounded-2xl bg-white p-6 shadow-xl" onSubmit={handleSubmit} ref={form}>
+          <h2 className="font-serif text-2xl text-stone-900">Contact {nameOfCenter}</h2>
+          <p className="mb-5 mt-1 text-sm text-stone-500">Ask about pricing, availability or anything else.</p>
+          <label className={labelCls}>Your email</label>
+          <Input type="email" name="user_email" required placeholder="Your email address" value={formData.user_email} onChange={handleInputChange} className="mb-4 w-full" />
+          <label className={labelCls}>Message</label>
+          <textarea className={`${inputCls} mb-5 h-36`} name="user_message" onChange={handleInputChange} value={formData.user_message} />
+          <button type="submit" className={`w-full cursor-pointer rounded-lg px-4 py-2.5 font-semibold ${btnPrimary}`}>
+            Send inquiry
+          </button>
+        </form>
+      </Modal>
 
-            {foodPicsList.length > 0 &&  foodPicsList.slice(0,3).map((imageUrl, index) => (
-              
-      <img className=" lg:w-85 sm:w-full md:w-full items-center rounded-lg" src={imageUrl} alt="Retreats Around The World" key={index} onClick={()=>passImageUrl1(index)} />
-                
-              
-                  
-              
-          ))}
+      {/* ------------------------------- Photo viewers ------------------------------ */}
+      <ImageModal isOpen={openList} >
+        <ImageSlider slides={imageList} index={photoIndex} closeSlider={()=>setOpenList(false)}/>
+      </ImageModal>
+      <ImageModal isOpen={openFood} >
+        <ImageSlider slides={foodPicsList} index={imageIndex} closeSlider={()=>setOpenFood(false)}/>
+      </ImageModal>
+      <ImageModal isOpen={openList1} >
+        <ImageSlider slides={imageListRoom1} index={imageIndex} closeSlider={()=>setOpenList1(false)}/>
+      </ImageModal>
+      <ImageModal isOpen={openList2} >
+        <ImageSlider slides={imageListRoom2} index={photoIndex} closeSlider={()=>setOpenList2(false)} />
+      </ImageModal>
+      <ImageModal isOpen={openList3} >
+        <ImageSlider slides={imageListRoom3} index={photoIndex} closeSlider={()=>setOpenList3(false)} />
+      </ImageModal>
+      <ImageModal isOpen={openList4} >
+        <ImageSlider slides={imageListRoom4} index={photoIndex} closeSlider={()=>setOpenList4(false)} />
+      </ImageModal>
+      <ImageModal isOpen={openList5} >
+        <ImageSlider slides={imageListRoom5} index={photoIndex} closeSlider={()=>setOpenList5(false)}/>
+      </ImageModal>
 
-                      </div>
-                      <ImageModal isOpen={openList1}  >
-                <ImageSlider slides={foodPicsList} index={imageIndex} closeSlider={()=>setOpenList1(false)}/>
+      {/* ================================== Page ================================== */}
+      <div className="mx-auto max-w-6xl px-4 pb-20 pt-24 sm:px-6">
 
-                  </ImageModal>
-                  <br/>
-                  
-                  </div>
-            <div className='border-2 rounded w-full m-2'>
-            <h1 className='text-lg font-bold mb-4'>How do you get there?</h1>
-                                    <h1 className='text-lg m-2'><strong>Nearest Airport:</strong> {airport}</h1>                            
-                                                                        <h1 className='text-lg m-2'><strong>Airport Pickup Service:</strong> {airportPickup}</h1>
+        {/* ------------------------------- Title block ------------------------------- */}
+        <header className="mb-8">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-lime-700">Retreat center</p>
+          <h1 className="font-serif text-4xl leading-tight text-stone-900 sm:text-5xl">{nameOfCenter}</h1>
+          {placeLabel && (
+            <p className="mt-4 inline-flex items-center gap-1.5 text-stone-600">
+              <MapPin className="h-4 w-4 shrink-0 text-lime-700" aria-hidden="true" /> {placeLabel}
+            </p>
+          )}
+        </header>
 
-
-                                    </div>
-            </div>
-
-            {centerRoom1Exists &&
-            <div>
-                                                     <h1 className='text-lg h-auto font-semibold'>Room 1/Package 1</h1>
-
-                              <div className='border-2 p-2 lg:flex sm:grid-cols-1 md:grid-cols-2'>
-
-                   <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-2 gap-4 h-auto w-100% justify-center items-center justify-items-center align-center m-4">
-
-            {imageListRoom1.length > 0 &&  imageListRoom1.slice(0,2).map((imageUrl, index) => (
-              
-      <img className=" w-full h-70 sm:w-full md:w-full items-center rounded-lg" src={imageUrl} alt="Retreats Around The World" key={index} onClick={()=>passImageUrl1(index)} />
-                
-              
-                  
-              
-          ))}
-          </div>
-          
-                
-                <ImageModal isOpen={openList1}  >
-                <ImageSlider slides={imageListRoom1} index={imageIndex} closeSlider={()=>setOpenList1(false)}/>
-
-                  </ImageModal>
-                  <br/>
-                  <div className='w-full grid'>
-                                  <h1 className='text-md h-auto'>{Object.values(accommodation1).slice(0,250)}</h1>
-                                  <span className='underline cursor-pointer' onClick={()=>setReadMore1(true)}>Read More</span>
-                                  {centerNightRoom1 &&
-                                  <h1 className='text-lg h-auto'>Price: ${priceRoom1}</h1>
-                                  }
-                                   <Modal isOpen={readMore1} onClose={()=>setReadMore1(false)} >
-                                    <div className='relative top-30 h-75 w-70'>
-                                      <h1 className='text-lg font-semibold'>Room 1/Package 1</h1>
-                                          <h1>
-                                            {accommodation1}
-                                          </h1>
-                                    </div>
-                                          </Modal>
-
-                                            {package1Exists && (
-                                    <div className='mt-4'>
-                                      <h1 className='text-lg h-auto'>Package 1: ${pricePackage1}</h1>
-                                    </div>
-                                  )}
-                                  
-                                  </div>
-                                
-               
-                    
-                    </div>
-                </div>          
-                
-          }
-            <br/>
-            {centerRoom2Exists &&
-            <div>
-                               <h1 className='text-lg h-auto font-semibold'>Room 2/Package 2</h1>
-
-                              <div className='border-2 p-4 lg:flex sm:grid-cols-1 md:grid-cols-2'>
-                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 h-auto w-100% justify-center items-center justify-items-center align-center m-4">
-
-  {imageListRoom2.length > 0 &&  imageListRoom2.slice(0, 2).map((imageUrl, index) => (
-      <img className=" lg:w-full sm:w-full md:w-full items-center rounded-lg" src={imageUrl} alt="Retreats Around The World"  key={index} onClick={()=>passImageUrl2(index)}/>
-      
-    
-))}
-          </div>
-           <ImageModal isOpen={openList2} >
-                <div className="w-90% h-full justify-center items-center bg-transparent">
-                     <ImageSlider slides={imageListRoom2} index={photoIndex} closeSlider={()=>setOpenList2(false)} />
-
-
-                  </div>
-                  </ImageModal>
-            <br/>
-             <div className='grid w-full'>
-                                  <h1 className='text-md h-auto'>{Object.values(accommodation2).slice(0,250)}</h1>
-                                  <span className='underline cursor-pointer' onClick={()=>setReadMore2(true)}>Read More</span>
-
-                                  {centerNightRoom2 &&
-                                  <h1 className='text-lg h-auto'>Price: ${priceRoom2}/night</h1>
-}                                  
-                         <Modal isOpen={readMore2} onClose={()=>setReadMore2(false)} >
-                                    <div className='relative top-30 h-75'>
-                                      <h1 className='text-lg font-semibold'>Room 2/Package 2</h1>
-                                          <h1>
-                                            {accommodation2}
-                                          </h1>
-                                    </div>
-                                          </Modal>
-                                            {package2Exists && (
-                                    <div className='mt-4'>
-                                      <h1 className='text-lg h-auto'>Package 2: ${pricePackage2}</h1>
-                                    </div>
-                                  )}
-                                  </div>
-                    
-           
-        
-
-                  </div>
-                  </div>
-}
-{centerRoom3Exists &&
-<div>
-                                  <h1 className='text-lg h-auto font-semibold'>Room 3/Package 3</h1>
-                              <div className='border-2 p-4 lg:flex sm:grid-cols-1 md:grid-cols-2'>
-                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 h-auto w-100% justify-center items-center justify-items-center align-center m-4">
-
-  {imageListRoom3.length > 0 &&  imageListRoom3.slice(0, 2).map((imageUrl, index) => (
-      <img className="lg:w-full sm:w-full md:w-full items-center rounded-lg" src={imageUrl} alt="Retreats Around The World"  key={index} onClick={()=>passImageUrl3(index)}/>
-      
-    
-))}
-          </div>
-          <ImageModal isOpen={openList3} >
-                <div className="w-90% h-full justify-center items-center bg-transparent">
-                     <ImageSlider slides={imageListRoom3} index={photoIndex} closeSlider={()=>setOpenList3(false)} />
-
-
-                  </div>
-                  </ImageModal>
-
-             <div className='grid w-full'>
-
-                                  <h1 className='text-md h-auto'>{Object.values(accommodation3).slice(0,250)}</h1>
-                                  <span className='underline cursor-pointer' onClick={()=>setReadMore3(true)}>Read More</span>
-                                 <Modal isOpen={readMore3} onClose={()=>setReadMore3(false)} >
-                                    <div className='relative top-30 h-75'>
-                                      <h1 className='text-lg font-semibold'>Room 3/Package 3</h1>
-                                          <h1>
-                                            {accommodation3}
-                                          </h1>
-                                    </div>
-                                          </Modal>
-                                  {centerNightRoom3 &&
-                                  <h1 className='text-lg h-auto'>Price: ${priceRoom3}/night</h1>
-}
-                            {package3Exists && (
-                                    <div className='mt-4'>
-                                      <h1 className='text-lg h-auto'>Package 3: ${pricePackage3}</h1>
-                                    </div>
-                                  )}
-            
-                  </div>
-                  </div>
-                  </div>
-}
-            <br/>
-            {centerRoom4Exists &&
-                 <div>
-                   <h1 className='text-lg h-auto font-semibold'>Room 4/Package 4</h1>
-                              <div className='border-2 p-4 lg:flex sm:grid-cols-1 md:grid-cols-2'>
-                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 h-auto w-100% justify-center items-center justify-items-center align-center m-4">
-
-  {imageListRoom4.length > 0 &&  imageListRoom4.slice(0, 2).map((imageUrl, index) => (
-      <img className="lg:w-full sm:w-full md:w-full items-center rounded-lg" src={imageUrl} alt="Retreats Around The World"  key={index} onClick={()=>passImageUrl4(index)}/>
-      
-    
-))}
-          </div>
-             <ImageModal isOpen={openList4} >
-                <div className="w-90% h-full justify-center items-center bg-transparent">
-                     <ImageSlider slides={imageListRoom4} index={photoIndex} closeSlider={()=>setOpenList4(false)} />
-
-
-                  </div>
-                  </ImageModal>
-                  <div className='grid w-full'>
-                                  <h1 className='text-lg h-auto'>{Object.values(accommodation4).slice(0,250)}</h1>
-                                  <span className='underline cursor-pointer' onClick={()=>setReadMore4(true)}>Read More</span>
-                                 <Modal isOpen={readMore4} onClose={()=>setReadMore4(false)} >
-                                    <div className='relative top-30 h-75'>
-                                      <h1 className='text-lg font-semibold'>Room 4/Package 4</h1>
-                                          <h1>
-                                            {accommodation4}
-                                          </h1>
-                                    </div>
-                                          </Modal>
-                                  {centerNightRoom4 &&
-                                  <h1 className='text-lg h-auto'>Price: ${priceRoom4}/night</h1>
-
-                                  
-                      }
-                        {package4Exists && (
-                                    <div className='mt-4'>
-                                      <h1 className='text-lg h-auto'>Package 4: ${pricePackage4}</h1>
-                                    </div>
-                                  )}
+        {/* ------------------------------- Hero gallery ------------------------------ */}
+        {imageList.length > 0 && (
+          <div className="relative mb-10">
+            {imageList.length >= 5 ? (
+              <div className="grid grid-cols-2 gap-2 overflow-hidden rounded-3xl lg:h-[30rem] lg:grid-cols-4 lg:grid-rows-2">
+                {imageList.slice(0, 5).map((imageUrl, index) => (
+                  <button
+                    type="button"
+                    key={index}
+                    onClick={()=>viewAllPhotos(index)}
+                    className={`group relative overflow-hidden bg-stone-200 ${
+                      index === 0 ? 'col-span-2 aspect-[16/10] lg:row-span-2 lg:aspect-auto' : 'aspect-[4/3] lg:aspect-auto'
+                    }`}
+                  >
+                    <img
+                      className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      src={imageUrl}
+                      alt="Retreats Around The World"
+                    />
+                  </button>
+                ))}
               </div>
-             
-         
-                  </div>
-                  </div>
-}
-               {centerRoom5Exists &&
-                  <div>
-                   <h1 className='text-lg h-auto font-semibold'>Room 5/Package 5</h1>
-                      <div className='border-2 p-4 lg:flex sm:grid-cols-1 md:grid-cols-2'>
-                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 h-auto w-100% justify-center items-center justify-items-center align-center m-4">
-
-
-  {imageListRoom5.length > 0 &&  imageListRoom5.slice(0, 2).map((imageUrl, index) => (
-      <img className="w-full md:w-50 lg:w-full items-center rounded-lg h-70 cursor-pointer" src={imageUrl} alt="Retreats Around The World"  key={index} onClick={()=>passImageUrl5(index)}/>
-      
-    
-))}
+            ) : (
+              <div className={`grid gap-2 overflow-hidden rounded-3xl ${imageList.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                {imageList.map((imageUrl, index) => (
+                  <button
+                    type="button"
+                    key={index}
+                    onClick={()=>viewAllPhotos(index)}
+                    className={`group relative overflow-hidden bg-stone-200 ${imageList.length === 1 ? 'aspect-[21/9]' : 'aspect-[16/10]'}`}
+                  >
+                    <img
+                      className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      src={imageUrl}
+                      alt="Retreats Around The World"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+            <Button
+              className="absolute bottom-4 right-4 border border-stone-200 bg-white/95 text-stone-900 shadow-md hover:bg-white"
+              onClick={()=>viewAllPhotos(0)}
+            >
+              <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" /> View all photos
+            </Button>
           </div>
-           <ImageModal isOpen={openList5} >
-                        <ImageSlider slides={imageListRoom5} index={photoIndex} closeSlider={()=>setOpenList5(false)}/>
+        )}
 
+        <div className="grid gap-8 lg:grid-cols-3">
 
-                  </ImageModal>
-                              <div className='w-full grid'>
-                                  <h1 className='text-lg h-auto'>{Object.values(accommodation5).slice(0,250)}</h1>
-                                  <span className='underline cursor-pointer' onClick={()=>setReadMore5(true)}>Read More</span>
-                                  <Modal isOpen={readMore5} onClose={()=>setReadMore5(false)} >
-                                    <div className='relative top-30 h-75'>
-                                      <h1 className='text-lg font-semibold'>Room 5/Package 5</h1>
-                                          <h1>
-                                            {accommodation5}
-                                          </h1>
-                                    </div>
-                                          </Modal>
+          {/* ------------------------------ Booking card ------------------------------ */}
+          <aside ref={bookingRef} className="min-w-0 scroll-mt-24 lg:order-2">
+            <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-lg lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+              {bookable.length === 0 || !selectedRoom ? (
+                <>
+                  <h2 className="font-serif text-2xl text-stone-900">Inquire for pricing and availability</h2>
+                  <p className="mt-2 text-sm text-stone-600">Send a message and the center will get back to you with dates and rates.</p>
+                </>
+              ) : (
+                <>
+                  <h2 className="flex items-center gap-2 font-serif text-2xl text-stone-900">
+                    <CalendarDays className="h-5 w-5 text-lime-700" aria-hidden="true" /> Book your stay
+                  </h2>
 
-                                  {centerNightRoom5 &&
-                                  <h1 className='text-lg h-auto'>Price: ${priceRoom5}/night</h1>
-}
-                             {package5Exists && (
-                                    <div className='mt-4'>
-                                      <h1 className='text-lg h-auto'>Package 5: ${pricePackage5}</h1>
-                                    </div>
-                                  )}
-</div>
-                            
-            </div>
+                  <div className="mt-5 min-w-0" role="radiogroup" aria-label="Choose a room">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-stone-500">Room</p>
+                    <div className="space-y-2">
+                      {bookable.map((r) => {
+                        const active = selectedRoom.n === r.n;
+                        return (
+                          <label
+                            key={r.n}
+                            className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors ${
+                              active ? 'border-lime-700 bg-lime-50 ring-1 ring-lime-700' : 'border-stone-200 hover:border-stone-400'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="center-room"
+                              className="h-4 w-4 shrink-0 accent-lime-700"
+                              checked={active}
+                              onChange={() => chooseRoom(r.n)}
+                            />
+                            <span className="min-w-0 flex-1 text-sm font-medium text-stone-900">Room {r.n}</span>
+                            <span className="whitespace-nowrap text-sm text-stone-700"><strong className="text-stone-900">${fmt(r.price)}</strong> / night</span>
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
-}
-            
-             
-      <div className="grid grid-cols-1 md:grid-cols-2 sm:grid-cols-1 lg:grid-cols-3  gap-2   m-4 mt-6 justify-center align-center items-center justify-items-center" >
-  
-  {imageList.length > 0 &&  imageList.map((imageUrl, index) => (
-                          <div className="flex justify-center items-center lg:grid-cols-3 h-75  sm:w-full border-2 border-gray-300 rounded" key={index}>
 
-       <img className="w-full rounded  h-full  sm:w-full items-center cursor-pointer" src={imageUrl} alt="Retreats Around The World"  onClick={()=>viewAllPhotos(index)} key={index}/>
+                  <div className="mt-5 rounded-xl bg-stone-50 p-4">
+                    <AvailabilityCalendar
+                      key={selectedRoom.n}
+                      bookedNights={bookedNights}
+                      checkIn={checkIn}
+                      checkOut={checkOut}
+                      onChange={(a: any, b: any) => { setCheckIn(a); setCheckOut(b); }}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-stone-500">
+                    {!checkIn ? 'Pick your check-in date.' : !checkOut ? 'Now pick your check-out date.' : 'Click any date to start over.'}
+                  </p>
+
+                  {availabilityError && (
+                    <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                      We couldn't load availability right now. Please send an inquiry instead.
+                    </p>
+                  )}
+
+                  <dl className="mt-5 divide-y divide-stone-100 border-y border-stone-100 text-sm">
+                    <div className="flex justify-between py-2.5">
+                      <dt className="text-stone-600">Check-in</dt>
+                      <dd className="font-medium text-stone-900">{checkIn ? checkIn.format('MMM D, YYYY') : '—'}</dd>
+                    </div>
+                    <div className="flex justify-between py-2.5">
+                      <dt className="text-stone-600">Check-out</dt>
+                      <dd className="font-medium text-stone-900">{checkOut ? checkOut.format('MMM D, YYYY') : '—'}</dd>
+                    </div>
+                    {nights > 0 && (
+                      <div className="flex justify-between py-2.5">
+                        <dt className="text-stone-600">${fmt(selectedRoom.price)} × {nights} {nights === 1 ? 'night' : 'nights'}</dt>
+                        <dd className="font-serif text-xl text-stone-900">${fmt(total)}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </>
+              )}
+
+              <div className="mt-6 flex flex-col gap-3">
+                {selectedRoom && (
+                  nights > 0 && !availabilityError ? (
+                    <StripeCheckout
+                      key={`${selectedRoom.n}-${checkIn.format(DATE_KEY)}-${checkOut.format(DATE_KEY)}`}
+                      stripeKey={STRIPE_KEY}
+                      token={completeBooking}
+                      name='Retreats Around The World'
+                      description={`${nameOfCenter} – Room ${selectedRoom.n}, ${nights} ${nights === 1 ? 'night' : 'nights'}`}
+                      amount={Math.round(total*100)}
+                    >
+                      <Button disabled={paying} className={`w-full py-6 text-base ${btnPrimary}`}>
+                        {paying ? 'Processing…' : `Book for $${fmt(total)}`}
+                      </Button>
+                    </StripeCheckout>
+                  ) : (
+                    <Button disabled className="w-full bg-stone-200 py-6 text-base text-stone-500">
+                      Select your dates
+                    </Button>
+                  )
+                )}
+                <Button className={`w-full ${selectedRoom ? btnOutline : btnPrimary}`} onClick={()=>setInquiryModal(true)}>
+                  <Mail className="mr-1.5 h-4 w-4" aria-hidden="true" /> Inquire
+                </Button>
+              </div>
+
+              {selectedRoom && (
+                <div className="mt-6 border-t border-stone-100 pt-4 text-center">
+                  <p className="inline-flex items-center gap-1.5 text-xs text-stone-500">
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Powered by Stripe &copy;
+                  </p>
+                  <p className="mt-1 text-xs text-stone-500">Payment will be charged by Retreats Around The World</p>
+                </div>
+              )}
+            </div>
+          </aside>
+
+          {/* ------------------------------ Main content ------------------------------ */}
+          <div className="min-w-0 space-y-6 lg:order-1 lg:col-span-2">
+
+            {welcomeMessage && (
+              <blockquote className="rounded-2xl border-l-4 border-lime-700 bg-lime-50 px-6 py-6 font-serif text-xl italic leading-relaxed text-stone-800 sm:px-8">
+                {welcomeMessage}
+              </blockquote>
+            )}
+
+            {kind && (
+              <Section title="About this center" icon={Leaf}>
+                <ExpandableText lines={6}>{kind}</ExpandableText>
+              </Section>
+            )}
+
+            {facilites && (
+              <Section title="Facilities provided" icon={Check}>
+                <ExpandableText lines={6}>{facilites}</ExpandableText>
+              </Section>
+            )}
+
+            {(groupRateRoom || dailySchedule) && (
+              <div className="grid gap-6 md:grid-cols-2">
+                {groupRateRoom && (
+                  <Section title="Group rate" icon={Users}>
+                    <ExpandableText lines={6}>{groupRateRoom}</ExpandableText>
+                  </Section>
+                )}
+                {dailySchedule && (
+                  <Section title="Programs" icon={ListChecks}>
+                    <ExpandableText lines={6}>{dailySchedule}</ExpandableText>
+                  </Section>
+                )}
+              </div>
+            )}
+
+            {(foodInformation || foodPicsList.length > 0) && (
+              <Section title="Food information" icon={Utensils}>
+                {foodInformation && <ExpandableText>{foodInformation}</ExpandableText>}
+                {foodPicsList.length > 0 && (
+                  <div className="mt-5 grid grid-cols-3 gap-3">
+                    {foodPicsList.slice(0,3).map((imageUrl, index) => (
+                      <button
+                        type="button"
+                        key={index}
+                        onClick={()=>{ setImageIndex(index); setOpenFood(true); }}
+                        className="group relative aspect-square overflow-hidden rounded-xl bg-stone-200"
+                      >
+                        <img
+                          className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                          src={imageUrl}
+                          alt="Retreats Around The World"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </Section>
+            )}
+
+            <Section title="How do you get there?" icon={Plane}>
+              <dl className="divide-y divide-stone-100">
+                <div className="flex flex-wrap justify-between gap-2 py-3">
+                  <dt className="text-stone-600">Nearest airport</dt>
+                  <dd className="font-medium text-stone-900">{airport}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2 py-3">
+                  <dt className="text-stone-600">Airport pickup service</dt>
+                  <dd className="font-medium text-stone-900">{airportPickup}</dd>
+                </div>
+              </dl>
+            </Section>
+
+            {rooms.length > 0 && (
+              <div className="space-y-5">
+                <h2 className="flex items-center gap-2.5 pt-4 font-serif text-3xl text-stone-900">
+                  <BedDouble className="h-6 w-6 text-lime-700" aria-hidden="true" /> Rooms &amp; packages
+                </h2>
+                {rooms.map((r) => (
+                  <CenterRoomCard
+                    key={r.n}
+                    n={r.n}
+                    images={r.images}
+                    onImageClick={r.open}
+                    nightly={r.nightly}
+                    price={r.price}
+                    description={r.description}
+                    hasPackage={r.hasPackage}
+                    packagePrice={r.packagePrice}
+                  >
+                    {bookable.some((b) => b.n === r.n) ? (
+                      <Button className={`px-6 ${btnPrimary}`} onClick={() => chooseRoom(r.n, true)}>
+                        <CalendarDays className="mr-1.5 h-4 w-4" aria-hidden="true" /> Check availability
+                      </Button>
+                    ) : (
+                      <Button className={`px-6 ${btnOutline}`} onClick={()=>setInquiryModal(true)}>
+                        <Mail className="mr-1.5 h-4 w-4" aria-hidden="true" /> Inquire
+                      </Button>
+                    )}
+                  </CenterRoomCard>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ------------------------------- Full gallery ------------------------------ */}
+        {imageList.length > 0 && (
+          <section className="mt-16">
+            <h2 className="mb-6 flex items-center gap-2.5 font-serif text-3xl text-stone-900">
+              <Camera className="h-6 w-6 text-lime-700" aria-hidden="true" /> Gallery
+            </h2>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              {imageList.map((imageUrl, index) => (
+                <button
+                  type="button"
+                  key={index}
+                  onClick={()=>viewAllPhotos(index)}
+                  className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-stone-200"
+                >
+                  <img
+                    className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    src={imageUrl}
+                    alt="Retreats Around The World"
+                  />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
-))}
- <ImageModal isOpen={openList}  >
-                <ImageSlider slides={imageList} index={photoIndex} closeSlider={()=>setOpenList(false)}/>
-
-                  </ImageModal>
- 
-</div>
-
-                    
-
-                  
-            </div>
-            </center>
-            
-         
-          </div>
-      
-        
-</div>
+    </div>
   )
 }
 

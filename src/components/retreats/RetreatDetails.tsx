@@ -19,7 +19,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import dayjs, { Dayjs } from 'dayjs';
 import stripe from 'stripe';
 import StripeCheckout from 'react-stripe-checkout';
-import { Link } from 'lucide-react';
+import { MapPin, Building2, CalendarDays, Camera, Pencil, Plane, Mail, ShieldCheck, Sparkles, Users, Leaf, ListChecks, Utensils, Check, X, BedDouble, ChevronDown, Coffee, Wifi, ExternalLink, Trash2, Upload } from 'lucide-react';
 import { Input } from '../ui/input.js';
 import cards from '../../assets/cards.png'
 import visa from '../../assets/VISA-logo.png'
@@ -27,6 +27,335 @@ import amex from '../../assets/amex.png'
 import mastercard from '../../assets/mastercard.png'
 import discover from '../../assets/discover.png'
 import Itinerary from './Itinerary.js';
+
+/* -------------------------------------------------------------------------- */
+/*  Presentation helpers (styling only – no data or payment logic lives here)  */
+/* -------------------------------------------------------------------------- */
+
+const STRIPE_KEY = 'pk_live_51UKjoV7aU9DNgnpHlTFTW847Ns2CVVSrOZ8XXVx5sgXrkZyaMIZdSw9jp3NmCDMWbNK9RMRogwH7lRLAKmHbSgaB009220tPJm';
+
+const btnPrimary =
+  'bg-lime-700 text-white hover:bg-lime-800 shadow-sm transition-colors';
+const btnOutline =
+  'border border-lime-700 bg-white text-lime-700 hover:bg-lime-50 transition-colors';
+const inputCls =
+  'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-sm focus:border-lime-700 focus:outline-none focus:ring-2 focus:ring-lime-700/20';
+const labelCls = 'mb-1.5 block text-sm font-medium text-stone-700';
+const fileCls =
+  'block w-full text-sm text-stone-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-lime-700 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-lime-800';
+
+const RETREAT_TYPES: [string, string][] = [
+  ['Adventure', 'Adventure'],
+  ['Art', 'Art'],
+  ['Ayurveda', 'Ayurveda'],
+  ['Breathwork', 'Breathwork'],
+  ['Chakras', 'Chakras'],
+  ['Detox', 'Detox'],
+  ['Energy', 'Energy Healing'],
+  ['Horse', 'Horse Retreat'],
+  ['Men', "Men's Retreat"],
+  ['Meditation', 'Meditation'],
+  ['Mens Retreat', 'Mens Retreat'],
+  ['Martial Arts', 'Martial Arts'],
+  ['Plant Medicine', 'Plant Medicine'],
+  ['Shamanic Journey', 'Shamanic Journey'],
+  ['Sound Healing', 'Sound Healing'],
+  ['Spiritual', 'Spiritual'],
+  ['Surfing', 'Surfing'],
+  ['Views', 'Views'],
+  ['Vegan', 'Vegan'],
+  ['Yoga', 'Yoga'],
+  ['Womens Retreat', "Women's Retreat"],
+  ['Writing', 'Writing'],
+];
+
+const noContextMenu = (e: any) => e.preventDefault();
+
+const fmt = (v: any) => {
+  const n = Number(v);
+  return v !== '' && v != null && !isNaN(n) ? n.toLocaleString('en-US') : v ?? '';
+};
+
+function Section({ title, icon: Icon, children, className = '' }: any) {
+  return (
+    <section className={`rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8 ${className}`}>
+      {title && (
+        <h2 className="mb-5 flex items-center gap-2.5 font-serif text-2xl text-stone-900">
+          {Icon && <Icon className="h-5 w-5 shrink-0 text-lime-700" aria-hidden="true" />}
+          {title}
+        </h2>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/* Clamps long text and only shows the toggle when there is actually more to read. */
+function ExpandableText({ children, lines = 3, className = '' }: any) {
+  const [open, setOpen] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !open) setOverflowing(el.scrollHeight > el.clientHeight + 1);
+  }, [children, open]);
+
+  const clamp = lines === 6 ? 'line-clamp-6' : 'line-clamp-3';
+
+  return (
+    <div className={className}>
+      <div ref={ref} className={`whitespace-pre-line leading-relaxed text-stone-700 ${open ? '' : clamp}`}>
+        {children}
+      </div>
+      {(overflowing || open) && (
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-lime-700 hover:text-lime-800"
+        >
+          {open ? 'Read less' : 'Read more'}
+          <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function PersonCard({ role, name, about, image, children }: any) {
+  return (
+    <div className="flex flex-col items-center rounded-2xl border border-stone-200 bg-stone-50 p-6 text-center">
+      {image ? (
+        <img
+          src={image}
+          alt="Retreats Around The World"
+          className="h-28 w-28 rounded-full object-cover shadow-md ring-4 ring-white"
+          onContextMenu={noContextMenu}
+        />
+      ) : (
+        <div className="flex h-28 w-28 items-center justify-center rounded-full bg-lime-100 font-serif text-3xl text-lime-800 ring-4 ring-white">
+          {(name || '?').trim().charAt(0).toUpperCase()}
+        </div>
+      )}
+      <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-lime-700">{role}</p>
+      <h3 className="mt-1 font-serif text-xl text-stone-900">{name}</h3>
+      {about && <ExpandableText className="mt-3 text-sm">{about}</ExpandableText>}
+      {children && <div className="mt-5 flex w-full flex-col gap-2">{children}</div>}
+    </div>
+  );
+}
+
+function Amenity({ icon: Icon, value, yes, no }: any) {
+  const isYes = value === true || value === 'Yes';
+  const isNo = value === false || value === 'No';
+  if (!isYes && !isNo) return null;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
+        isYes ? 'bg-lime-50 text-lime-800 ring-1 ring-lime-200' : 'bg-stone-100 text-stone-500'
+      }`}
+    >
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      {isYes ? yes : no}
+    </span>
+  );
+}
+
+function RoomCard({ n, images, onImageClick, showPerNight, perNight, total, currency, description, breakfast, wifi, link, children }: any) {
+  const shown = images.slice(0, 2);
+  const extra = images.length - shown.length;
+  return (
+    <article className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+      {shown.length > 0 && (
+        <div className={`grid gap-1 ${shown.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {shown.map((url: string, i: number) => (
+            <button
+              type="button"
+              key={i}
+              onClick={() => onImageClick(i)}
+              className={`group relative overflow-hidden bg-stone-200 ${shown.length > 1 ? 'aspect-[4/3]' : 'aspect-[16/9]'}`}
+            >
+              <img
+                src={url}
+                alt="Retreats Around The World"
+                className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                onContextMenu={noContextMenu}
+              />
+              {extra > 0 && i === shown.length - 1 && (
+                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white">
+                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />+{extra} more
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-lime-700">Accommodation / Package {n}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Amenity icon={Coffee} value={breakfast} yes="Breakfast included" no="No breakfast" />
+              <Amenity icon={Wifi} value={wifi} yes="Wi-Fi" no="No Wi-Fi" />
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="font-serif text-3xl text-stone-900">
+              ${fmt(total)} <span className="font-sans text-sm text-stone-500">{currency}</span>
+            </p>
+            <p className="text-xs text-stone-500">total for this option</p>
+            {showPerNight && (
+              <p className="mt-1 text-sm text-stone-600">
+                ${fmt(perNight)} {currency} / night
+              </p>
+            )}
+          </div>
+        </div>
+        {description && <ExpandableText className="mt-4">{description}</ExpandableText>}
+        <div className="mt-5 flex flex-wrap items-center gap-4">
+          {children}
+          {link && (
+            <a
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-lime-700 hover:text-lime-800 hover:underline"
+            >
+              View this room <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/* ----------------------------- Edit-form helpers ---------------------------- */
+
+function Field({ label, hint, children }: any) {
+  return (
+    <div>
+      <label className={labelCls}>{label}</label>
+      {children}
+      {hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>}
+    </div>
+  );
+}
+
+function EditGroup({ title, children }: any) {
+  return (
+    <fieldset className="min-w-0 space-y-4 rounded-xl border border-stone-200 bg-stone-50 p-5">
+      {title && <legend className="px-2 font-serif text-lg text-stone-900">{title}</legend>}
+      {children}
+    </fieldset>
+  );
+}
+
+function YesNoSelect({ value, onChange, placeholder = true }: any) {
+  return (
+    <select className={inputCls} value={value} onChange={onChange}>
+      {placeholder && <option value="">Select value</option>}
+      <option value="No">No</option>
+      <option value="Yes">Yes</option>
+    </select>
+  );
+}
+
+function EditableImages({ images, onDelete }: any) {
+  if (!images || images.length === 0) return null;
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {images.map((url: string, i: number) => (
+        <div key={i} className="group relative aspect-[4/3] overflow-hidden rounded-lg border border-stone-200 bg-stone-200">
+          <img
+            src={url}
+            alt="Retreats Around The World"
+            className="absolute inset-0 h-full w-full object-cover"
+            onContextMenu={noContextMenu}
+          />
+          <button
+            type="button"
+            onClick={() => onDelete(url)}
+            className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-red-700 shadow hover:bg-red-50"
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ImageUploader({ label, onPick, onUpload }: any) {
+  return (
+    <Field label={label}>
+      <div className="flex flex-wrap items-center gap-3">
+        <input type="file" className={`${fileCls} max-w-xs`} onChange={onPick} />
+        <Button type="button" onClick={onUpload} className={btnPrimary}>
+          <Upload className="mr-1.5 h-4 w-4" aria-hidden="true" /> Upload
+        </Button>
+      </div>
+    </Field>
+  );
+}
+
+function PersonEditor({ title, question, exists, onToggle, firstName, onFirstName, lastName, onLastName, about, onAbout, images, onDelete, onPick, onUpload }: any) {
+  return (
+    <EditGroup title={title}>
+      <Field label={question}>
+        <YesNoSelect value={exists ? 'Yes' : 'No'} onChange={onToggle} placeholder={false} />
+      </Field>
+      {exists && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="First name">
+              <input type="text" className={inputCls} value={firstName ?? ''} onChange={onFirstName} />
+            </Field>
+            <Field label="Last name">
+              <input type="text" className={inputCls} value={lastName ?? ''} onChange={onLastName} />
+            </Field>
+          </div>
+          <Field label={`About ${title.toLowerCase()}`}>
+            <textarea rows={4} className={inputCls} placeholder="Write a short bio..." value={about ?? ''} onChange={onAbout} />
+          </Field>
+          <EditableImages images={images.slice(0, 1)} onDelete={onDelete} />
+          <ImageUploader label={`Upload a new photo for ${title.toLowerCase()}`} onPick={onPick} onUpload={onUpload} />
+        </>
+      )}
+    </EditGroup>
+  );
+}
+
+function RoomEditor({ n, description, onDescription, perNight, onPerNight, total, onTotal, breakfast, onBreakfast, images, onDelete, onPick, onUpload }: any) {
+  return (
+    <EditGroup title={`Accommodation ${n} / Package ${n}`}>
+      <Field label="Description">
+        <textarea
+          rows={4}
+          className={inputCls}
+          placeholder={`Write about accommodation ${n} / package ${n}`}
+          value={description ?? ''}
+          onChange={onDescription}
+        />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Price per night" hint="Numbers only – no $ or £ sign.">
+          <input type="text" className={inputCls} value={perNight} onChange={onPerNight} />
+        </Field>
+        <Field label="Total retreat price for this option" hint="Numbers only – no $ or £ sign.">
+          <input type="text" className={inputCls} value={total} onChange={onTotal} />
+        </Field>
+      </div>
+      <Field label="Breakfast included">
+        <YesNoSelect value={breakfast ?? ''} onChange={onBreakfast} />
+      </Field>
+      <EditableImages images={images} onDelete={onDelete} />
+      <ImageUploader label={`Add photos for accommodation ${n} / package ${n}`} onPick={onPick} onUpload={onUpload} />
+    </EditGroup>
+  );
+}
+
 
 
 function RetreatDetails() {
@@ -239,10 +568,22 @@ function RetreatDetails() {
     <p>{message}</p>
   </section>
 );
- const makePayment=token=>{
+ const makePayment=(token, option?: any)=>{
+  // `option` is the package (or deposit) the client picked. Its amount replaces
+  // the default retreat price so the server charges what the Stripe popup showed.
   const body ={
     token, 
-    bookRetreat
+    bookRetreat: option
+      ? {
+          ...bookRetreat,
+          email: bookRetreat.email || token?.email || guestEmail,
+          price: option.amount,
+          packageNumber: option.packageNumber,
+          packageName: option.label,
+          isDeposit: option.isDeposit,
+          currency: currency,
+        }
+      : bookRetreat
   }
   const headers ={
     "Content-Type": "application/json",
@@ -1118,1259 +1459,688 @@ useEffect(()=>{
                             });
                           });
                         },[hostId])
+
+  /* ------------------------- Derived values for display ------------------------ */
+  const typeList = Array.isArray(retreatType) ? retreatType : retreatType ? [retreatType] : [];
+  const dateOpts = { year: 'numeric', month: 'long', day: 'numeric' } as const;
+  const startLabel = startAt?.toDate()?.toLocaleDateString('en-US', dateOpts);
+  const endLabel = endAt?.toDate()?.toLocaleDateString('en-US', dateOpts);
+  const dateRange = [startLabel, endLabel].filter(Boolean).join(' – ');
+  const placeLabel = [nameOfCity, country].filter(Boolean).join(', ');
+  const pickFile = (event: any) => { setImageUpload(event.target.files[0]) };
+
+  const coHosts = [
+    { exists: host2Exists, first: host2FirstName, last: host2LastName, about: aboutHost2, images: imageListHost2 },
+    { exists: host3Exists, first: host3FirstName, last: host3LastName, about: aboutHost3, images: imageListHost3 },
+    { exists: host4Exists, first: host4FirstName, last: host4LastName, about: aboutHost4, images: imageListHost4 },
+    { exists: host5Exists, first: host5FirstName, last: host5LastName, about: aboutHost5, images: imageListHost5 },
+    { exists: host6Exists, first: host6FirstName, last: host6LastName, about: aboutHost6, images: imageListHost6 },
+  ].filter((h) => h.exists);
+
+  const rooms = [
+    { n: 1, exists: room1Exists, images: imageListRoom1, open: passImageUrl1, showPerNight: pricePerNightRoom1, perNight: priceRoom1, total: totalPriceRoom1, description: accommodation1, breakfast: includesRoom1Breakfast, wifi: includesWifiRoom1, link: linkRoom1 },
+    { n: 2, exists: room2Exists, images: imageListRoom2, open: passImageUrl2, showPerNight: pricePerNightRoom2, perNight: priceRoom2, total: totalPriceRoom2, description: accommodation2, breakfast: includesRoom2Breakfast, wifi: includesWifiRoom2, link: '' },
+    { n: 3, exists: room3Exists, images: imageListRoom3, open: passImageUrl3, showPerNight: pricePerNightRoom3, perNight: priceRoom3, total: totalPriceRoom3, description: accommodation3, breakfast: includesRoom3Breakfast, wifi: includesWifiRoom3, link: '' },
+    { n: 4, exists: room4Exists, images: imageListRoom4, open: passImageUrl4, showPerNight: pricePerNightRoom4, perNight: priceRoom4, total: totalPriceRoom4, description: accommodation4, breakfast: includesRoom4Breakfast, wifi: includesWifiRoom4, link: '' },
+    { n: 5, exists: room5Exists, images: imageListRoom5, open: passImageUrl5, showPerNight: pricePerNightRoom5, perNight: priceRoom5, total: totalPriceRoom5, description: accommodation5, breakfast: includesRoom5Breakfast, wifi: includesWifiRoom5, link: '' },
+  ].filter((r) => r.exists);
+
+  /* --------------------- What the client can buy from the card -------------------- */
+  const [selectedOption, setSelectedOption] = useState('deposit');
+  const bookingOptions = [
+    ...(Number(deposit) > 0
+      ? [{ id: 'deposit', label: 'Deposit only', sub: 'Reserve your spot now', amount: Number(deposit), packageNumber: null, isDeposit: true }]
+      : []),
+    ...rooms.map((r) => ({
+      id: `room${r.n}`,
+      label: `Room / Package ${r.n}`,
+      sub: r.description,
+      amount: Number(r.total) || 0,
+      packageNumber: r.n,
+      isDeposit: false,
+    })),
+  ];
+  const selected = bookingOptions.find((o) => o.id === selectedOption) ?? bookingOptions[0];
+
   return (
-       <div className="relative h-auto min-h-700px w-full overflow-hidden lg:flex md:grid-cols-1 justify-center items-center justify-items-center"  style={{ backgroundColor:'lightGray', color:'black'}}>
+    <div className="min-h-screen w-full bg-stone-50 text-stone-800">
+
+      {/* ------------------------------ Inquiry modal ------------------------------ */}
       <Modal isOpen={inquiryModal} onClose={()=>setInquiryModal(false)} >
-            <form className="bg-white p-6 rounded shadow-md w-96 mt-20" onSubmit={handleSubmit} ref={form}>
-              <h2 className="text-lg font-bold mb-4">Contact {hostFirstName}</h2>
-              <label className="block text-gray-700 text-sm font-bold mb-2" >
-                Your Email
+        <form className="mt-20 w-96 max-w-full rounded-2xl bg-white p-6 shadow-xl" onSubmit={handleSubmit} ref={form}>
+          <h2 className="font-serif text-2xl text-stone-900">Contact {hostFirstName}</h2>
+          <p className="mb-5 mt-1 text-sm text-stone-500">Ask about availability or anything else you'd like to know.</p>
+          <label className={labelCls}>Your email</label>
+          <Input type="email" name="user_email" required placeholder="Your email address" value={formData.user_email} onChange={handleInputChange} className="mb-4 w-full" />
+          <label className={labelCls}>Message</label>
+          <textarea className={`${inputCls} mb-5 h-36`} name="user_message" onChange={handleInputChange} value={formData.user_message} />
+          <button type="submit" className={`w-full cursor-pointer rounded-lg px-4 py-2.5 font-semibold ${btnPrimary}`}>
+            Send inquiry
+          </button>
+        </form>
+      </Modal>
+
+      {/* ------------------------------- Photo viewers ------------------------------ */}
+      <ImageModal isOpen={openImageModal} >
+        <div className="h-full w-full items-center justify-center bg-transparent">
+          <ImageSlider slides={imageList} index={imageIndex} closeSlider={()=>setOpenImageModal(false)}/>
+        </div>
+      </ImageModal>
+      <ImageModal isOpen={openSomething} >
+        <ImageSlider slides={imageList} index={imageIndex} closeSlider={()=>setOpenSomething(false)}/>
+      </ImageModal>
+      <ImageModal isOpen={openSomething1} >
+        <ImageSlider slides={imageListRoom1} index={imageIndex} closeSlider={()=>setOpenSomething1(false)}/>
+      </ImageModal>
+      <ImageModal isOpen={openSomething2} >
+        <ImageSlider slides={imageListRoom2} index={imageIndex} closeSlider={()=>setOpenSomething2(false)}/>
+      </ImageModal>
+      <ImageModal isOpen={openSomething3} >
+        <ImageSlider slides={imageListRoom3} index={imageIndex} closeSlider={()=>setOpenSomething3(false)}/>
+      </ImageModal>
+      <ImageModal isOpen={openSomething4} >
+        <ImageSlider slides={imageListRoom4} index={imageIndex} closeSlider={()=>setOpenSomething4(false)}/>
+      </ImageModal>
+      <ImageModal isOpen={openSomething5} >
+        <ImageSlider slides={imageListRoom5} index={imageIndex} closeSlider={()=>setOpenSomething5(false)}/>
+      </ImageModal>
+
+      {/* -------------------------------- Edit modal -------------------------------- */}
+      <Modal isOpen={editModal} onClose={()=>setEditModal(false)}>
+        <div className="mt-20 max-h-[80vh] w-[48rem] max-w-[94vw] overflow-y-auto overflow-x-hidden rounded-2xl bg-white shadow-xl">
+          <form className="space-y-6 p-6 sm:p-8">
+            <div>
+              <h2 className="font-serif text-3xl text-stone-900">Edit retreat</h2>
+              <p className="mt-1 text-sm text-stone-500">Changes go live when you press Save at the bottom.</p>
+            </div>
+
+            <EditGroup title="Basics">
+              <Field label="Name of retreat">
+                <input type="text" className={inputCls} value={retreatName} onChange={(e)=>setRetreatName(e.target.value)}/>
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Address of retreat">
+                  <input type="text" className={`${inputCls} bg-stone-100 text-stone-500`} value={retreatAddress} readOnly />
+                </Field>
+                <Field label="Country of retreat">
+                  <input type="text" className={`${inputCls} bg-stone-100 text-stone-500`} value={country} readOnly />
+                </Field>
+                <Field label="Retreat center name">
+                  <input type="text" className={inputCls} value={centerName} onChange={(e)=>setCenterName(e.target.value)}/>
+                </Field>
+                <Field label="City">
+                  <input type="text" className={inputCls} value={nameOfCity} onChange={(e)=>setNameOfCity(e.target.value)}/>
+                </Field>
+              </div>
+              <Field label="Price of retreat (cheapest package)">
+                <input type="number" className={inputCls} value={price} onChange={newPrice}/>
+              </Field>
+            </EditGroup>
+
+            <EditGroup title="Type of retreat">
+              <div className="grid gap-4 sm:grid-cols-3">
+                {[
+                  { label: 'Type 1', value: type1, set: setType1 },
+                  { label: 'Type 2', value: type2, set: setType2 },
+                  { label: 'Type 3', value: type3, set: setType3 },
+                ].map((t) => (
+                  <Field label={t.label} key={t.label}>
+                    <select className={inputCls} onChange={(e)=>t.set(e.target.value)} value={t.value}>
+                      <option value="">Select type</option>
+                      {RETREAT_TYPES.map(([v, l]) => (
+                        <option value={v} key={v}>{l}</option>
+                      ))}
+                    </select>
+                  </Field>
+                ))}
+              </div>
+              <Field label="More about retreat type">
+                <input className={inputCls} type="text" placeholder="More about retreat type" onChange={(e)=>setExtraType(e.target.value)}/>
+              </Field>
+            </EditGroup>
+
+            <PersonEditor
+              title="Host 2" question="Add another host?"
+              exists={host2Exists} onToggle={doesHost2Exist}
+              firstName={host2FirstName} onFirstName={(e)=>setHost2FirstName(e.target.value)}
+              lastName={host2LastName} onLastName={(e)=>setHost2LastName(e.target.value)}
+              about={aboutHost2} onAbout={(e)=>setAboutHost2(e.target.value)}
+              images={imageListHost2} onDelete={deleteImageHost2} onPick={pickFile} onUpload={uploadImageHost2}
+            />
+            <PersonEditor
+              title="Host 3" question="Add another host?"
+              exists={host3Exists} onToggle={doesHost3Exist}
+              firstName={host3FirstName} onFirstName={(e)=>setHost3FirstName(e.target.value)}
+              lastName={host3LastName} onLastName={(e)=>setHost3LastName(e.target.value)}
+              about={aboutHost3} onAbout={(e)=>setAboutHost3(e.target.value)}
+              images={imageListHost3} onDelete={deleteImageHost3} onPick={pickFile} onUpload={uploadImageHost3}
+            />
+            <PersonEditor
+              title="Host 4" question="Add another host?"
+              exists={host4Exists} onToggle={doesHost4Exist}
+              firstName={host4FirstName} onFirstName={(e)=>setHost4FirstName(e.target.value)}
+              lastName={host4LastName} onLastName={(e)=>setHost4LastName(e.target.value)}
+              about={aboutHost4} onAbout={(e)=>setAboutHost4(e.target.value)}
+              images={imageListHost4} onDelete={deleteImageHost4} onPick={pickFile} onUpload={uploadImageHost4}
+            />
+            <PersonEditor
+              title="Chef" question="Add a chef?"
+              exists={chefExists} onToggle={doesChefExist}
+              firstName={chefFirstName} onFirstName={(e)=>setChefFirstName(e.target.value)}
+              lastName={chefLastName} onLastName={(e)=>setChefLastName(e.target.value)}
+              about={aboutChef} onAbout={(e)=>setAboutChef(e.target.value)}
+              images={imageListChef} onDelete={deleteImageChef} onPick={pickFile} onUpload={uploadImageChef}
+            />
+
+            <EditGroup title="About the retreat">
+              <Field label="Highlights">
+                <textarea rows={4} className={inputCls} placeholder="Write your thoughts here..." value={message1 ?? ''} onChange={(e)=> setMessage1(e.target.value)} />
+              </Field>
+              <Field label="Kind of retreat">
+                <textarea rows={4} className={inputCls} placeholder="Write your thoughts here..." value={kind ?? ''} onChange={(e)=> setKind(e.target.value)} />
+              </Field>
+              <Field label="About the city / cities / regions / villages / towns">
+                <textarea rows={4} className={inputCls} placeholder="Add information about the city..." value={city ?? ''} onChange={(e)=>setCity(e.target.value)} />
+              </Field>
+            </EditGroup>
+
+            <EditGroup title="Dates">
+              <p className="rounded-lg border border-stone-200 bg-white px-4 py-3 text-stone-800">{dateRange || 'No dates set'}</p>
+              <label className="flex items-center gap-2 text-sm font-medium text-stone-700">
+                <input type="checkbox" className="h-4 w-4 accent-lime-700" checked={isChecked} onChange={checkDate}/>
+                Change date
               </label>
-              <Input type="email" name="user_email" required placeholder="Your email address" value={formData.user_email} onChange={handleInputChange} className="w-full p-2 border rounded mb-4" />
-              <textarea className="w-full h-32 p-2 border rounded mb-4" name="user_message"   onChange={handleInputChange} value={formData.user_message}  >
-              </textarea>
-              <input type="submit" value="Send Inquiry" className="bg-lime-700 hover:bg-white hover:text-lime-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline cursor-pointer" />
-            </form>
-            </Modal>
-        <ImageModal isOpen={openImageModal} >
-          
-   <div className="w-full h-full justify-center items-center bg-transparent">
-     <ImageSlider slides={imageList} index={imageIndex} closeSlider={()=>setOpenImageModal(false)}/>
-    
-      </div>
-      
-     </ImageModal>
-     
-        <div className="container  mx-auto text-center">
-         <h1 className='text-4xl bold mt-20'>{retreatName}</h1>
-         <br/>
-         
-<center>
-      <div className="grid grid-cols-1 md:grid-cols-2 sm:grid-cols-1 lg:grid-cols-3  gap-2   m-4 mt-6 justify-center align-center items-center justify-items-center" >
-  
-  {imageList.length > 0 &&  imageList.slice(0, 6).map((imageUrl, index) => (
-             <div className="flex justify-center items-center lg:grid-cols-3 h-75  sm:w-full border-2 border-gray-300 rounded" key={index}>
-
-      <img className="w-full rounded  h-full  sm:w-full items-center cursor-pointer" src={imageUrl} onClick={()=>viewAllPhotos(index)} key={index} alt="Retreats Around The World" onContextMenu={(e)=>e.preventDefault()}/>
-      </div>
-    
-))}
-
- 
-</div>
-</center>
-<div className="container h-full grid lg:flex items-center md:grid-cols-2 justify-center sm:items-center sm:grid  bg-transparent">
- <Button className="bg-lime-700 hover:bg-white text-center sm:w-full sm:justify-center lg:w-60 hover:text-lime-700 md:w-full  text-white  m-2"  onClick={()=>viewAllPhotos(0)}>
-    View all photos
-  </Button>
-      <Button className="bg-lime-700 hover:bg-white hover:text-lime-700 lg:w-60 md:w-1/3 text-center text-white m-2 justify-items: right" onClick={()=>setInquiryModal(true)}>Inquire</Button>
- <StripeCheckout 
-         stripeKey='pk_live_51UKjoV7aU9DNgnpHlTFTW847Ns2CVVSrOZ8XXVx5sgXrkZyaMIZdSw9jp3NmCDMWbNK9RMRogwH7lRLAKmHbSgaB009220tPJm'
-         token={makePayment}
-         name='Cheapest Package'
-         amount={deposit*100}
-        >
-        <Button className="bg-lime-700 hover:bg-white text-center sm:w-full sm:justify-center lg:w-60 hover:text-lime-700 md:w-full text-white  m-2">
-        Deposit required ${deposit} 
-        </Button>
-
-          </StripeCheckout>
-       {hostIsUser &&
-             <Button className="bg-lime-700 hover:bg-white hover:text-lime-700 lg:w-60 text-center md:w-1/3 sm:w-full text-white m-2 justify-items: right" onClick={()=>setEditModal(true)}>Edit Info</Button>
-       }
-
-           </div>
-           <center>
-           <div className='container lg:flex sm:grid-cols-1 items-center justify-center text-center relative w-full'>
-            <p className='mt-5'>We accept all major credit cards</p>
-            <center><img src={visa} className='m-2 h-10' /></center>
-                       <center> <img src={amex} className='m-2 h-10' /></center>
-                                              <center><img src={mastercard} className='m-2 h-10'/></center>
-                                              <center> <img src={discover} className='m-2 h-10'/></center>
-
-
-           
-           </div>
-           <span>Powered by Stripe &copy;</span>
-                      <span>Payment will be charged by Retreats Around The World</span>
-
-           </center>
-           <Modal isOpen={editModal} onClose={()=>setEditModal(false)}>
-            <div className='mt-30 w-full h-200 justify-center  items-center bg-white p-4 rounded-lg overflow-y-scroll overflow-x-hidden'>
-             <form className='mt-20'>
-              <label>Name of Retreat</label><br/>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2'  value={retreatName}  onChange={(e)=>setRetreatName(e.target.value)}/><br/> 
-              <br/>
-                <div className="m-4">
-      <label className="block text-gray-700 text-sm font-bold mb-2" >
-        Type1 of Retreat
-      </label>
-            <select className="bg-white p-2 rounded-md" onChange={(e)=>setType1(e.target.value)} value={type1}>
-              <option value="">Select Type</option>
-    <option value="Adventure">Adventure</option>
-    <option value="Art">Art</option>
-    <option value="Ayurveda">Ayurveda</option>
-    <option value="Breathwork">Breathwork</option>
-        <option value="Chakras">Chakras</option>
-
-        <option value="Detox">Detox</option>
-        <option value="Energy">Energy Healing</option>
-        <option value="Horse">Horse Retreat</option>
-        <option value="Men">Men's Retreat</option>
-        <option value="Meditation">Meditation</option>
-        <option value="Mens Retreat">Mens Retreat</option>
-      <option value="Martial Arts">Martial Arts</option>
-      <option value="Plant Medicine">Plant Medicine</option>
-     <option value="Shamanic Journey">Shamanic Journey</option>
-     <option value="Sound Healing">Sound Healing</option>
-      <option value="Spiritual">Spiritual</option>
-        <option value="Surfing">Surfing</option>
-        <option value="Views">Views</option>
-    <option value="Vegan">Vegan</option>
-    <option value="Yoga">Yoga</option>
-    <option value="Womens Retreat">Women's Retreat</option>
-    <option value="Writing">Writing</option>
-               
-
-              </select>
-              </div>
-                <div className="m-4">
-
- <label className="block text-gray-700 text-sm font-bold mb-2" >
-        Type2 of Retreat
-      </label>
-            <select className="bg-white p-2 rounded-md" onChange={(e)=>setType2(e.target.value)} value={type2}>
-              <option value="">Select Type</option>
-    <option value="Adventure">Adventure</option>
-    <option value="Art">Art</option>
-    <option value="Ayurveda">Ayurveda</option>
-    <option value="Breathwork">Breathwork</option>
-        <option value="Chakras">Chakras</option>
-
-        <option value="Detox">Detox</option>
-        <option value="Energy">Energy Healing</option>
-        <option value="Horse">Horse Retreat</option>
-     <option value="Men">Men's Retreat</option>
-    <option value="Meditation">Meditation</option>
-    <option value="Mens Retreat">Mens Retreat</option>
-    <option value="Martial Arts">Martial Arts</option>
-    <option value="Plant Medicine">Plant Medicine</option>
-  <option value="Shamanic Journey">Shamanic Journey</option>
-  <option value="Sound Healing">Sound Healing</option>
-    <option value="Spiritual">Spiritual</option>
-        <option value="Surfing">Surfing</option>
-        <option value="Views">Views</option>
-    <option value="Vegan">Vegan</option>
-    <option value="Yoga">Yoga</option>
-    <option value="Womens Retreat">Women's Retreat</option>
-    <option value="Writing">Writing</option>
-               
-
-              </select>
-              </div>
-               <div className="m-4">
-
-               <label className="block text-gray-700 text-sm font-bold mb-2" >
-        Type3 of Retreat
-      </label>
-            <select className="bg-white p-2 rounded-md" onChange={(e)=>setType3(e.target.value)} value={type3}>
-              <option value="">Select Type</option>
-    <option value="Adventure">Adventure</option>
-    <option value="Art">Art</option>
-    <option value="Ayurveda">Ayurveda</option>
-    <option value="Breathwork">Breathwork</option>
-        <option value="Chakras">Chakras</option>
-
-        <option value="Detox">Detox</option>
-        <option value="Energy">Energy Healing</option>
-        <option value="Horse">Horse Retreat</option>
-     <option value="Men">Men's Retreat</option>
-    <option value="Meditation">Meditation</option>
-    <option value="Mens Retreat">Mens Retreat</option>
-    <option value="Martial Arts">Martial Arts</option>
-    <option value="Plant Medicine">Plant Medicine</option>
-  <option value="Shamanic Journey">Shamanic Journey</option>
-  <option value="Sound Healing">Sound Healing</option>
-    <option value="Spiritual">Spiritual</option>
-        <option value="Surfing">Surfing</option>
-        <option value="Views">Views</option>
-    <option value="Vegan">Vegan</option>
-    <option value="Yoga">Yoga</option>
-    <option value="Womens Retreat">Women's Retreat</option>
-    <option value="Writing">Writing</option>
-               
-
-              </select>
-            
-          </div>
-           <div className="m-4">
-            <label className="block text-gray-700 text-sm font-bold mb-2" >
-            More about Retreat Type
-          </label>
-         <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="lastname" type="text" placeholder="More about Retreat Type" onChange={(e)=>setExtraType(e.target.value)}/>
-            </div>
-              <div className='m-4 border-2'>
-               <h2 className='text-lg font-bold justify-center m-4'>Is there any other host?</h2>
-               <label className='text-lg font-bold justify-center m-4'>Add Another Host? Host 2</label>&nbsp; &nbsp;
-                <select onChange={doesHost2Exist}>
-               <option className='border-2' value="No">No</option>
-               <option className='border-2' value="Yes">Yes</option>
-             </select>
-           </div>
-              
-              
-                {host2Exists &&
-            <div>
-              <label>First Name of Host 2</label><br/>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2' value = {host2FirstName} onChange={(e)=>setHost2FirstName(e.target.value)}/><br/>
-              <label>Last Name of Host 2</label><br/>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2' value = {host2LastName} onChange={(e)=>setHost2LastName(e.target.value)}/><br/>
-              <label>About the Host:</label><br/>
-              <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write your thoughts here..." onChange={(e)=> setAboutHost2(e.target.value)}>{aboutHost2}</textarea>
-
-
-                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1 justify-center gap-4 p-4 h-auto">
-
-            {imageListHost2.length > 0 &&  imageListHost2.slice(0,1).map((imageUrl, index) => (
-              <div>
-      <center><img className="w-60 h-60 mt-5 rounded justify-center object-cover cursor-pointer"  src={imageUrl} alt="Retreats Around The World" key={index} onContextMenu={(e)=>e.preventDefault()} /></center>
-                                    <Button onClick={()=> deleteImageHost2(imageUrl)} className='bg-lime-700  text-white font-bold py-2 px-2 m-2 rounded focus:outline-none focus:shadow-outline  text-center'>Delete Image</Button>
-              
-              
-                  </div>
-  
-          ))}
-          </div>
-          <label>Upload a new image for Host 2</label>
-          <input type="file" id="profile-pic" className='bg-lime-700 cursor-pointer m-4  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
-          <Button onClick={uploadImageHost2} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Image</Button>
-
-                        </div>
-
-            }
-            
-           
-              <div className='m-4 border-2'>
-               <h2 className='text-lg font-bold justify-center m-4'>Is there any other host?</h2>
-               <label className='text-lg font-bold justify-center m-4'>Add Another Host? Host 3</label>&nbsp; &nbsp;
-                <select onChange={doesHost3Exist}>
-               <option className='border-2' value="No">No</option>
-               <option className='border-2' value="Yes">Yes</option>
-             </select>
-           </div>
-              
-            
-              {host3Exists &&
-            <div>
-              <label>First Name of Host 3</label><br/>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2' value = {host2FirstName} onChange={(e)=>setHost3FirstName(e.target.value)}/><br/>
-              <label>Last Name of Host 3</label><br/>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2' value = {host2LastName} onChange={(e)=>setHost3LastName(e.target.value)}/><br/>
-              <label>About the Host:</label><br/>
-              <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write your thoughts here..." onChange={(e)=> setAboutHost3(e.target.value)}>{aboutHost3}</textarea>
-
-
-                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1 justify-center gap-4 p-4 h-auto">
-
-            {imageListHost3.length > 0 &&  imageListHost3.slice(0,1).map((imageUrl, index) => (
-              <div>
-      <center><img className="w-60 h-60 mt-5 rounded justify-center object-cover cursor-pointer"  src={imageUrl} alt="Retreats Around The World" key={index} onContextMenu={(e)=>e.preventDefault()} /></center>
-                                    <Button onClick={()=> deleteImageHost3(imageUrl)} className='bg-lime-700  text-white font-bold py-2 px-2 m-2 rounded focus:outline-none focus:shadow-outline  text-center'>Delete Image</Button>
-              
-              
-                  </div>
-  
-          ))}
-          </div>
-          <label>Upload a new image for Host 2</label>
-          <input type="file" id="profile-pic" className='bg-lime-700 cursor-pointer m-4  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
-          <Button onClick={uploadImageHost3} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Image</Button>
-
-                        </div>
-
-            }
-              
-            
-              <div className='m-4 border-2'>
-               <h2 className='text-lg font-bold justify-center m-4'>Is there any other host?</h2>
-               <label className='text-lg font-bold justify-center m-4'>Add Another Host? Host 4</label>&nbsp; &nbsp;
-                <select onChange={doesHost4Exist}>
-               <option className='border-2' value="No">No</option>
-               <option className='border-2' value="Yes">Yes</option>
-             </select>
-           </div>
-              
-            
-             {host4Exists &&
-            <div className='border-2 p-4'>
-              <label>First Name of Host 4</label><br/>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2' value = {host4FirstName} onChange={(e)=>setHost4FirstName(e.target.value)}/><br/>
-              <label>Last Name of Host 4</label><br/>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2' value = {host4LastName} onChange={(e)=>setHost4LastName(e.target.value)}/><br/>
-              <label>About the Host:</label><br/>
-              <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write your thoughts here..." onChange={(e)=> setAboutHost4(e.target.value)}>{aboutHost4}</textarea>
-
-
-                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1 justify-center gap-4 p-4 h-auto">
-
-            {imageListHost4.length > 0 &&  imageListHost4.slice(0,1).map((imageUrl, index) => (
-              <div>
-      <center><img className="w-60 h-60 mt-5 rounded justify-center object-cover cursor-pointer"  src={imageUrl} alt="Retreats Around The World" key={index} onContextMenu={(e)=>e.preventDefault()} /></center>
-                                    <Button onClick={()=> deleteImageHost4(imageUrl)} className='bg-lime-700  text-white font-bold py-2 px-2 m-2 rounded focus:outline-none focus:shadow-outline  text-center'>Delete Image</Button>
-              
-              
-                  </div>
-  
-          ))}
-          </div>
-          <label>Upload a new image for Host 2</label>
-          <input type="file" id="profile-pic" className='bg-lime-700 cursor-pointer m-4  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
-          <Button onClick={uploadImageHost4} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Image</Button>
-
-                        </div>
-
-            }
-            
-            
-              <div className='m-4 border-2'>
-               <h2 className='text-lg font-bold justify-center m-4'>Do you have a host?</h2>
-               <label className='text-lg font-bold justify-center m-4'>Add A Chef? </label>&nbsp; &nbsp;
-                <select onChange={doesChefExist}>
-               <option className='border-2' value="No">No</option>
-               <option className='border-2' value="Yes">Yes</option>
-             </select>
-           </div>
-              
-            
-             {chefExists &&
-            <div className='border-2 p-4'>
-              <label>First Name of Chef</label><br/>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2' value = {chefFirstName} onChange={(e)=>setChefFirstName(e.target.value)}/><br/>
-              <label>Last Name of Chef</label><br/>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2' value = {chefLastName} onChange={(e)=>setChefLastName(e.target.value)}/><br/>
-              <label>About the Chef:</label><br/>
-              <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write your thoughts here..." onChange={(e)=> setAboutChef(e.target.value)}>{aboutChef}</textarea>
-
-
-                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1 justify-center gap-4 p-4 h-auto">
-
-            {imageListChef.length > 0 &&  imageListChef.slice(0,1).map((imageUrl, index) => (
-              <div>
-      <center><img className="w-60 h-60 mt-5  justify-center object-cover cursor-pointer"  src={imageUrl} alt="Retreats Around The World" key={index} onContextMenu={(e)=>e.preventDefault()} /></center>
-                                    <Button onClick={()=> deleteImageChef(imageUrl)} className='bg-lime-700  text-white font-bold py-2 px-2 m-2 rounded focus:outline-none focus:shadow-outline  text-center'>Delete Image</Button>
-              
-              
-                  </div>
-  
-          ))}
-          </div>
-          <label>Upload a new image for Chef</label>
-          <input type="file" id="profile-pic" className='bg-lime-700 cursor-pointer m-4  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
-          <Button onClick={uploadImageChef} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Image</Button>
-
-                        </div>
-
-            }
-            
-              <br/>
-              <label>Address of Retreat</label><br/>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2' value={retreatAddress}/><br/>
-              <label>Country of Retreat</label><br/>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2' value={country} /><br/>
-              <label>Retreat Center Name</label><br/>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2' value={centerName} onChange={(e)=>setCenterName(e.target.value)}/><br/>
-              <label>Price of Retreat (cheapest package)</label><br/>
-              <input type='number' className='border-solid p-2 border-black border-2 m-2' value={price} onChange={newPrice}/> <br/>
-                <label>Highlights</label><br/>
-              <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write your thoughts here..." onChange={(e)=> setMessage1(e.target.value)}>{message1}</textarea>
-              <label>Kind of Retreat</label><br/>
-              <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write your thoughts here..." onChange={(e)=> setKind(e.target.value)}>{kind}</textarea>
-              
-              <label>City</label>
-              <input type="text" className='border-solid p-2 border-black border-2 m-2' value={nameOfCity} onChange={(e)=>setNameOfCity(e.target.value)}/><br/>
-                <h1 className='font-semibold text-lg m-2'>Date</h1>
-               
-              <h1 className='text-lg h-auto p-4 border-2 rounded'>{startAt?.toDate()?.toLocaleDateString('en-US',  { 
-           year: 'numeric', 
-          month: 'long', 
-          day: 'numeric' 
-          })} -&nbsp;
-          {endAt?.toDate()?.toLocaleDateString('en-US',  { 
-           year: 'numeric', 
-            month: 'long', 
-          day: 'numeric' 
-          })}</h1><br/>
-          <div>
-           <label>Change Date</label>&nbsp;&nbsp;
-          <input type="checkbox" checked={isChecked}  onChange={checkDate}/>
-          </div>
-          <br/>
-          {changingDate &&
-          <div>
-              <label className="block text-gray-700 text-sm font-bold mb-2" >
-                         Start Date
-                     </label>
-               
-                <LocalizationProvider dateAdapter={AdapterDayjs}>
-             <DatePicker value={value} onChange={(e)=>startAtDate(e)}/>
-               </LocalizationProvider>
-               <br/>
-               <div>
-                 <label className="block text-gray-700 text-sm font-bold mb-2" >
-                      End Date of Retreat
-                     </label>
-                       <LocalizationProvider dateAdapter={AdapterDayjs}>
-                     <DatePicker value={value} onChange={(e)=>endAtDate(e)}/>
-                       
-                   </LocalizationProvider>
-               
-                   
-                   </div><br/>
-                   </div>
-                   }
-                    <label>About The City/Cities/Regions/Villages/Towns</label><br/>
-
-              <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Add information about the city..." onChange={(e)=>setCity(e.target.value)}>{city}</textarea>
-                    <br/>
-                    {room1Exists &&
-                    <div className='border-2 p-4'>
-                   <label>Accommodation 1/Package 1</label><br/>
-              <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write about accommodation 1/package 1" aria-placeholder={kind} onChange={(e)=> setAccommodation1(e.target.value)}>{accommodation1}</textarea>
-                <label className="block text-gray-700 h-auto text-sm font-bold mb-6" >
-       Price per night for Room 1 or package 1, please do not post $ or pound sign (only accepts numbers)
-      </label>
-      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="price" type="text" value={priceRoom1} onChange={pricing1}/>
-               <label className="block text-gray-700 text-sm font-bold mb-2 mt-6" >
-                 Total Price of Retreat if customer chooses Room 1 or package 1, please do not post $ or pound sign <strong>(only accepts numbers)</strong></label>
-      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="text" value={totalPriceRoom1} onChange={priceTotalRoom1}/>
-              <div className='m-4'>
-    Breakfast Included
-    <select className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" onChange={(e) => setIncludesRoom1Breakfast(e.target.value)} value={includesRoom1Breakfast}>
-            <option value="">Select Value
-            </option>
-            <option value="No">No</option>
-            <option value="Yes">Yes</option>
-          </select>
-
-
-    </div>
-              {imageListRoom1.length > 0 &&  imageListRoom1.map((imageUrl, index) => (
-             
-             <Card className="rounded-xl w-60 overflow-hidden border-solid border-2 shadow-sm hover:shadow-md transition-all retreat-card cursor-pointer justify-center items-center m-2" key={index}>
-      <img className="w-85 md:w-50 lg:w-full items-center rounded-lg" src={imageUrl} alt="Retreats Around The World" onContextMenu={(e)=>e.preventDefault()}/>
-      <Button className='bg-lime-700 hover:bg-lime-800 m-4' onClick={(e)=>delImgEditRoom1(imageUrl)}>Delete</Button>
-      
-    </Card>)
-              )}
-              <br/>
-              
-              <label>Add Accommodation1/Package 1 pics</label>
- <input type="file"  className='bg-lime-700 cursor-pointer m-4 w-60 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
-          <Button onClick={uploadImageRoom1} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Image</Button>
-              </div>}
-             <br/><br/>
-             {room2Exists &&
-                <div className='border-2 p-4'>
-                 <label>Accommodation 2/Package 2</label><br/>
-              <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write about accommodation 2/package 1"  onChange={(e)=> setAccommodation2(e.target.value)}>{accommodation2}</textarea>
-                <label className="block text-gray-700 h-auto text-sm font-bold mb-2" >
-       Price per night for Room 2 or package 2, please do not post $ or pound sign (only accepts numbers)
-      </label>
-      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="price" type="text" value={priceRoom2} onChange={pricing2}/>
-               <label className="block text-gray-700 text-sm font-bold mb-2 mt-4" >
-                 Total Price of Retreat if customer chooses Room 1 or package 1, please do not post $ or pound sign <strong>(only accepts numbers)</strong></label>
-      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="text" onChange={priceTotalRoom2}/>
-              <div className='m-4'>
-    Breakfast Included
-    <select className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" onChange={(e) => setIncludesRoom2Breakfast(e.target.value)} value={includesRoom1Breakfast}>
-            <option value="">Select Value
-            </option>
-            <option value="No">No</option>
-            <option value="Yes">Yes</option>
-          </select>
-
-
-    </div>
-              {imageListRoom2.length > 0 &&  imageListRoom2.map((imageUrl, index) => (
-             
-             <Card className="rounded-xl w-60 overflow-hidden border-solid border-2 shadow-sm hover:shadow-md transition-all retreat-card cursor-pointer justify-center items-center m-2" key={index}>
-      <img className="w-85 md:w-50 lg:w-full items-center rounded-lg" src={imageUrl} alt="Retreats Around The World" onContextMenu={(e)=>e.preventDefault()}/>
-      <Button className='bg-lime-700 hover:bg-lime-800 m-4' onClick={(e)=>delImgEditRoom2(imageUrl)}>Delete</Button>
-      
-    </Card>)
-              )}
-              <br/>
-              <label>Add Accommodation2 /Package 2 pics</label>
- <input type="file"  className='bg-lime-700 cursor-pointer m-4  text-white font-bold p-2 w-60 rounded focus:outline-none focus:shadow-outline' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
-          <Button onClick={uploadImageRoom2} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Image</Button>
-            </div>}
-             <br/><br/>
-                  <br/><br/>
-                  {room3Exists &&
-                 <div className='border-2 p-4'>
-                 <label>Accommodation 3/Package 3</label><br/>
-              <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write about accommodation 3/package 3"  onChange={(e)=> setAccommodation3(e.target.value)}>{accommodation3}</textarea>
-                <label className="block text-gray-700 h-auto text-sm font-bold mb-2" >
-       Price per night for Room 3 or package 3, please do not post $ or pound sign (only accepts numbers)
-      </label>
-      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="price" type="text" value={priceRoom3} onChange={pricing3}/>
-               <label className="block text-gray-700 text-sm font-bold mb-2 mt-4" >
-                 Total Price of Retreat if customer chooses Room 1 or package 1, please do not post $ or pound sign <strong>(only accepts numbers)</strong></label>
-      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="text" value={totalPriceRoom3} onChange={priceTotalRoom3}/>
-              <div className='m-4'>
-    Breakfast Included
-    <select className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" onChange={(e) => setIncludesRoom3Breakfast(e.target.value)} value={includesRoom1Breakfast}>
-            <option value="">Select Value
-            </option>
-            <option value="No">No</option>
-            <option value="Yes">Yes</option>
-          </select>
-
-
-    </div>
-              {imageListRoom3.length > 0 &&  imageListRoom3.map((imageUrl, index) => (
-             
-             <Card className="rounded-xl w-60 overflow-hidden border-solid border-2 shadow-sm hover:shadow-md transition-all retreat-card cursor-pointer justify-center items-center m-2" key={index}>
-      <img className="w-85 md:w-50 lg:w-full items-center rounded-lg" src={imageUrl} alt="Retreats Around The World" onContextMenu={(e)=>e.preventDefault()}/>
-      <Button className='bg-lime-700 hover:bg-lime-800 m-4' onClick={(e)=>delImgEditRoom3(imageUrl)}>Delete</Button>
-      
-    </Card>)
-              )}
-              <br/>
-              <label>Add Accommodation3 /Package 3 pics</label>
- <input type="file"  className='bg-lime-700 cursor-pointer m-4 w-60 text-white font-bold p-2 rounded ' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
-          <Button onClick={uploadImageRoom3} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Image</Button>
-             </div>}
-             <br/><br/>
-              {room4Exists &&
-                 <div className='border-2 p-4'>
-                 <label>Accommodation 4/Package 4</label><br/>
-              <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write about accommodation 3/package 3"  onChange={(e)=> setAccommodation4(e.target.value)}>{accommodation4}</textarea>
-                <label className="block text-gray-700 h-auto text-sm font-bold mb-2" >
-       Price per night for Room 3 or package 3, please do not post $ or pound sign (only accepts numbers)
-      </label>
-      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="price" type="text" value={priceRoom3} onChange={pricing4}/>
-               <label className="block text-gray-700 text-sm font-bold mb-2 mt-4" >
-                 Total Price of Retreat if customer chooses Room 4 or package 4, please do not post $ or pound sign <strong>(only accepts numbers)</strong></label>
-      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="text" value={totalPriceRoom4} onChange={priceTotalRoom4}/>
-              <div className='m-4'>
-    Breakfast Included
-    <select className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" onChange={(e) => setIncludesRoom4Breakfast(e.target.value)} value={includesRoom4Breakfast}>
-            <option value="">Select Value
-            </option>
-            <option value="No">No</option>
-            <option value="Yes">Yes</option>
-          </select>
-
-
-    </div>
-              {imageListRoom4.length > 0 &&  imageListRoom4.map((imageUrl, index) => (
-             
-             <Card className="rounded-xl w-60 overflow-hidden border-solid border-2 shadow-sm hover:shadow-md transition-all retreat-card cursor-pointer justify-center items-center m-2" key={index}>
-      <img className="w-85 md:w-50 lg:w-full items-center rounded-lg" src={imageUrl} alt="Retreats Around The World" onContextMenu={(e)=>e.preventDefault()}/>
-      <Button className='bg-lime-700 hover:bg-lime-800 m-4' onClick={(e)=>delImgEditRoom4(imageUrl)}>Delete</Button>
-      
-    </Card>)
-              )}
-              <br/>
-              <label>Add Accommodation3 /Package 3 pics</label>
- <input type="file"  className='bg-lime-700 cursor-pointer m-4 w-60 text-white font-bold p-2 rounded ' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
-          <Button onClick={uploadImageRoom4} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Image</Button>
-             </div>}
-             <h2 className='text-lg'>Retreat Pics</h2>
-            
-             
-
-              
-
-              
-              {imageList.length > 0 &&  imageList.map((imageUrl, index) => (
-             
-             <Card className="rounded-xl w-60 overflow-hidden border-solid border-2 shadow-sm hover:shadow-md transition-all retreat-card cursor-pointer justify-center items-center m-2" key={index}>
-      <img className="w-85 md:w-50 lg:w-full items-center rounded-lg" src={imageUrl} alt="Retreats Around The World" onContextMenu={(e)=>e.preventDefault()}/>
-      <Button className='bg-lime-700 hover:bg-lime-800 m-4' onClick={(e)=>delImgEdit(imageUrl)}>Delete</Button>
-      
-    </Card>
-    
-))}
-<br/>
-<label>Nearest Airport</label><br/>
-<input type="text" value={nearestAirport} onChange={airport} className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"/>
-  <div className='m-4'>
-      <label className="block text-gray-700 text-sm font-bold mb-2" >
-       Provide Airport Pickup Services:
-      </label>
-      <select className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" onChange={(e)=>setAirportPickup(e.target.value)}>
-        <option value="Yes">Yes</option>
-        <option value="No">No</option>
-      </select>
-      
-  </div>
-  <div className='m-4'>
-      <label>
-        Flight Expense Included
-      </label>
-              <select className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" onChange={(e) => setFlightIncluded(e.target.value)} value={flightIncluded}>
-            <option value="">Select Value
-            </option>
-            <option value="No">No</option>
-            <option value="Yes">Yes</option>
-          </select>
-    
-  </div>
- <div className='border-2 p-4'>
-<label>Add Retreat pics</label>
- <input type="file" className='bg-lime-700 cursor-pointer w-60 m-2  text-white font-bold p-2  rounded focus:outline-none focus:shadow-outline' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
-    
-      <Button onClick={uploadImage} className='bg-lime-700  text-white font-bold m-2  rounded focus:outline-none focus:shadow-outline'>Upload Image</Button>
-</div>
-         <Button className='bg-lime-700 hover:bg-lime-800 m-4' onClick={saveChanges}>Save</Button>
-              
-
-
-             </form>
-             </div>
-           </Modal>
-         <br/>
-       
-          <div className='container lg:flex sm:grid-cols-1 justify-center'><h1 className='text-lg font-semibold'>Retreat Center Name/Hotel/Airbnb:&nbsp;&nbsp;</h1><h1 className='text-lg'>{centerName}</h1></div>
-                    <div className='container lg:flex sm:grid-cols-1 justify-center'><h1 className='text-lg font-semibold'>Retreat Address:&nbsp;&nbsp;</h1><h1 className='text-lg'>{retreatAddress}</h1></div>
-                             <div className='container lg:flex sm:grid-cols-1 justify-center'><h1 className='text-lg font-semibold'>Country:&nbsp;&nbsp;</h1><h1 className='text-lg'>{country}</h1></div>
-                  <br/>
-          <div className='text-center w-full h-auto p-2 rounded-lg  bg-white'>
-            <h1 className='text-lg font-semibold font-italic font-family: Papyrus, fantasy; '>{welcomeMessage}</h1>
-          
-          </div>
-        
-                    <p className='text-md m-2 p-4'><strong>Type of Retreat:</strong>&nbsp;{Array.isArray(retreatType) ? retreatType.join(', ') : retreatType}</p>
-                        
-
-                               <br/>
-
-                               <div className='container text-center w-full h-auto p-4 rounded-lg  bg-white'>
-                                   <h1 className='text-lg font-bold'>Highlights</h1>
-                               <h1 className='container text-md '>{message1}</h1>
-                                      <h1 className=' container text-lg font-bold '>{message2}</h1>
-                                      <h1 className='container text-lg font-bold '>{message3}</h1>
-                                      </div>
-
-          <br/>
-          <br/>
-                   
-          <div className="container text-center w-full  lg:grid-cols-2 md:grid-cols-1 sm:grid-cols-1 justify-center align-center p-10 rounded-lg lg:flex sm:grid-cols-1 m-4 gap-4 items-center justify-items-center bg-white">
-
-            <div className=" lg:grid-cols-2 md:grid-cols-1 sm:grid-cols-1 w-full h-full justify-center items-center text-center">
-
-            <h1 className='font-semibold text-lg m-2'>Name of Host:&nbsp;{hostFirstName}&nbsp;{hostLastName}</h1>
-          
-               <div>
-                        <h1 className='font-semibold text-lg m-2'>About the Host</h1>
-
-        <center><img src={hostPic} alt="Retreats Around The World"  className="w-60 h-60 rounded justify-center object-cover" onContextMenu={(e)=>e.preventDefault()}/></center>
-            <br/>
-            <br/>
-                                    
-
-            <div className=" grid justify-center items-center">
-                       
-                        <Button  className="text-sm bg-lime-700  w-60 hover:bg-white hover:text-lime-700 text-white mb-2" onClick={() => window.open(`/host/${hostId}`, '_blank', 'noreferrer')} >
-                          Check out {hostFirstName}
-                          </Button>
-                         
-                          
-
-            <Button className="bg-lime-700 hover:bg-white hover:text-lime-700 w-60 text-white" onClick={()=>setInquiryModal(true)}>Inquire </Button><br/>
-            </div>
-            <br/>
-            
-              <section>
-  
-   
-  </section>
-           
-              
-            </div>
-            {host2Exists &&
-            <div className='container'>
-            <h1 className='font-semibold text-lg m-2'>Name of Host:&nbsp;{host2FirstName}&nbsp;{host2LastName}</h1>
-                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1  h-auto">
-                              <div className='grid'>
-                                                                    <p className={`text-md mb-2 ${expandedHost2 ? '' : 'line-clamp-3'}`}>{aboutHost2}</p>
-       <button
-        type='button'
-        onClick={() => setExpandedHost2(!expandedHost2)}
-        aria-expanded={expandedHost2}
-        className='text-blue-600 hover:underline'
-      >
-        {expandedHost2 ? 'Read less' : 'Read more'}
-      </button>
-                          
-                       </div>
-
-            {imageListHost2.length > 0 &&  imageListHost2.slice(0,1).map((imageUrl, index) => (
-              <div>
-      <center><img className="w-60 h-60 mt-5 rounded justify-center object-cover cursor-pointer"  src={imageUrl} alt="Retreats Around The World" key={index} onContextMenu={(e)=>e.preventDefault()}/></center>
-              
-              
-                  </div>
-  
-          ))}
-          </div>
-
-                        </div>
-
-            }
-            {host3Exists &&
-            <div className='container'>
-            <h1 className='font-semibold text-lg m-2'>Name of Host:&nbsp;{host3FirstName}&nbsp;{host3LastName}</h1>
-                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1  gap-4 p-4 h-auto">
-                                                                    <p className={`text-md mb-2 ${expandedHost3 ? '' : 'line-clamp-3'}`}>{aboutHost3}</p>
-            <button
-        type='button'
-        onClick={() => setExpandedHost3(!expandedHost3)}
-        aria-expanded={expandedHost3}
-        className='text-blue-600 hover:underline'
-      >
-        {expandedHost3 ? 'Read less' : 'Read more'}
-      </button>
-
-            {imageListHost3.length > 0 &&  imageListHost3.slice(0,1).map((imageUrl, index) => (
-              <div>
-      <center><img className="w-60 h-60 mt-5 rounded justify-center object-cover cursor-pointer"  src={imageUrl} alt="Retreats Around The World" key={index} onContextMenu={(e)=>e.preventDefault()}/></center>
-              
-              
-                  </div>
-  
-          ))}
-          </div>
-
-                        </div>
-
-            }
-             {host4Exists &&
-            <div className='container'>
-            <h1 className='font-semibold text-lg m-2'>Name of Host:&nbsp;{host4FirstName}&nbsp;{host4LastName}</h1>
-                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1  gap-4 p-4 h-auto">
-                        <h1 className='text-md m-2'>{aboutHost4}</h1>
-
-            {imageListHost4.length > 0 &&  imageListHost4.slice(0,1).map((imageUrl, index) => (
-              <div>
-      <center><img className="w-60 h-60 mt-5 rounded justify-center object-cover cursor-pointer"  src={imageUrl} alt="Retreats Around The World" key={index} onContextMenu={(e)=>e.preventDefault()}/></center>
-              
-              
-                  </div>
-  
-          ))}
-          </div>
-
-                        </div>
-
-            }
-              {host5Exists &&
-            <div className='container'>
-            <h1 className='font-semibold text-lg m-2'>Name of Host:&nbsp;{host5FirstName}&nbsp;{host5LastName}</h1>
-                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1  gap-4 p-4 h-auto">
-                        <h1 className='text-md m-2'>{aboutHost5}</h1>
-
-            {imageListHost5.length > 0 &&  imageListHost5.slice(0,1).map((imageUrl, index) => (
-              <div>
-      <center><img className="w-60 h-60 mt-5 rounded justify-center object-cover cursor-pointer"  src={imageUrl} alt="Retreats Around The World" key={index} onContextMenu={(e)=>e.preventDefault()}/></center>
-              
-              
-                  </div>
-  
-          ))}
-          </div>
-
-                        </div>
-
-            }
-                      {host6Exists &&
-            <div className='container'>
-            <h1 className='font-semibold text-lg m-2'>Name of Host:&nbsp;{host6FirstName}&nbsp;{host6LastName}</h1>
-                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1  gap-4 p-4 h-auto">
-                        <h1 className='text-md m-2'>{aboutHost6}</h1>
-
-            {imageListHost6.length > 0 &&  imageListHost6.slice(0,1).map((imageUrl, index) => (
-              <div>
-      <center><img className="w-60 h-60 mt-5 rounded justify-center object-cover cursor-pointer"  src={imageUrl} alt="Retreats Around The World" key={index} onContextMenu={(e)=>e.preventDefault()}/></center>
-              
-              
-                  </div>
-  
-          ))}
-          </div>
-
-                        </div>
-
-            }
-            {chefExists &&
-            <div className='container'>
-                       <h1 className='font-semibold lg:text-lg sm:w-full sm:text-md m-2'>Name of Chef:&nbsp;{chefFirstName}&nbsp;{chefLastName}</h1>
-                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1 sm:w-full h-auto">
-                              <div className='grid'>
-                     <h1 className='text-md m-2'>{aboutChef}</h1>
-                        <p className='text-blue-500 underline cursor-pointer' onClick={handleReadMoreChefClick}>Read More</p>
-                        </div>
-
-                        {imageListChef.length > 0 &&  imageListChef.slice(0,1).map((imageUrl, index) => (
-              <div>
-      <center><img className="w-60 h-60 mt-5 rounded justify-center object-cover cursor-pointer"  src={imageUrl} alt="Retreats Around The World" key={index} onContextMenu={(e)=>e.preventDefault()}/></center>
-              
-              
-                  </div>  
-          ))}
-          </div>
-                        </div>
-            }
-            {!yearRound &&
-            <div>
-                          <h1 className='font-semibold text-lg m-2'>Date</h1>
-
-              <h1 className='text-lg h-auto p-4 border-2 rounded'>{startAt?.toDate()?.toLocaleDateString('en-US',  { 
-  year: 'numeric', 
-  month: 'long', 
-  day: 'numeric' 
-})} -&nbsp;
-          {endAt?.toDate()?.toLocaleDateString('en-US',  { 
-  year: 'numeric', 
-  month: 'long', 
-  day: 'numeric' 
-})}</h1><br/>
-</div>
-}
-{yearRound &&
-   <div>
-            <h1>This retreat is offered year round, anytime of the year!</h1>
-               <h1>Your preferred availability</h1>
-          <div>
-        <label className="block text-gray-700 text-sm font-bold mb-2" >
-         Start Date of Availability
-        </label>
-          <LocalizationProvider dateAdapter={AdapterDayjs}>
-        <DatePicker value={value} onChange={(e)=>startRetreatDate(e)}/>
-      </LocalizationProvider>
-      </div>
-      <div>
-      <label className="block text-gray-700 text-sm font-bold mb-2" >
-         End Date of Availability
-        </label>
-          <LocalizationProvider dateAdapter={AdapterDayjs}>
-        <DatePicker value={value} onChange={(e)=>endRetreatDate(e)}/>
-          
-      </LocalizationProvider>
-      </div>
-      </div>
-
-}
-             <h1 className='font-semibold text-lg m-2'>Price</h1>
-                <div className='p-4 border-2 rounded h-auto'>
-                      <h1 className='text-lg h-auto'>
-  <strong>${price}</strong> for {days} days, {nights} nights in {retreatAddress}
-</h1>
-                   {room1Exists &&<h1>Total price of Retreat if you select Room 1 or Package1 - <strong>${totalPriceRoom1}</strong></h1>}
-                               {room2Exists &&  <h1>Total price of Retreat if you select Room 2 or Package2 - <strong>${totalPriceRoom2}</strong></h1>}
-                                {room3Exists && <h1>Total price of Retreat if you select Room 3 or Package3 - <strong>${totalPriceRoom3}</strong></h1>}
-                                {room4Exists && <h1>Total price of Retreat if you select Room 4 or Package4 - <strong>${totalPriceRoom4}</strong></h1>}
-                                {room5Exists && <h1>Total price of Retreat if you select Room 5 or Package5 - <strong>${totalPriceRoom5}</strong></h1>}
-                                {flightIncluded === "Yes" && <h1>Flight expenses included in the price</h1>}
-
-
-                 </div>
-                    
-                   <br/>
-                                            <h1 className='font-semibold text-lg m-2'>Kind of Retreat</h1>
-                             <div className='p-4 border-2 rounded  h-auto justify-center'>
-                        <p className={`text-md mb-2 ${expandedKind ? '' : 'line-clamp-3'}`}>{kind}</p>
-                        <button
-        type='button'
-        onClick={() => setExpandedKind(!expandedKind)}
-        aria-expanded={expandedKind}
-        className='text-blue-600 hover:underline'
-      >
-        {expandedKind ? 'Read less' : 'Read more'}
-      </button>
-
-
-           </div>
-                  <h1 className='font-semibold text-lg m-2'>Itinerary</h1>
-                  <div className='p-4 border-2 rounded  h-auto justify-center'>
-                             <p className={`text-md mb-2   ${expandedItinerary ? '' : 'line-clamp-6'}`}>
-                               <Itinerary itinerary={itinerary} />
-                               </p>
-         <button
-        type='button'
-        onClick={() => setExpandedItinerary(!expandedItinerary)}
-        aria-expanded={expandedItinerary}
-        className='mt-2 text-blue-600 hover:underline'
-      >
-        {expandedItinerary ? 'Read less' : 'Read more'}
-      </button>
-
-
-           </div>
-                                   
-            <div className='grid lg:grid-cols-1 md:grid-cols-1 sm:grid-cols-1  gap-4 p-4 h-auto border-2 rounded'>
-            <h1 className='text-lg font-semibold'>{nameOfCity}</h1>
-            <center><img src={cityPic} alt="Retreats Around The World"  className="w-100 h-100 mt-5  justify-center object-cover" onContextMenu={(e)=>e.preventDefault()}/></center>
-            
-            <br/>
-            <h1 className='font-semibold text-lg m-2'>About the city /region / village / town</h1>
-                                    <p className={`text-md mb-2 ${expanded1 ? '' : 'line-clamp-3'}`}>
-        {city}
-      </p>
-      <button
-        type='button'
-        onClick={() => setExpanded1(!expanded1)}
-        aria-expanded={expanded1}
-        className='text-blue-600 hover:underline'
-      >
-        {expanded1 ? 'Read less' : 'Read more'}
-      </button>
-
-            </div>
-            
-            <br/>
-               <div className='p-4 border-2 rounded  h-auto justify-center'>
-                            <h1 className='font-semibold text-lg m-2'>Food That will be Served</h1>
-                                                    <center><img src={foodPic} alt="Retreats Around The World"  className="w-100 h-100 mt-5  justify-center object-cover rounded" onContextMenu={(e)=>e.preventDefault()}/></center>
-
-
-                         <h1 className='text-md h-auto p-4 rounded'>{aboutFood}</h1>
-
-                                     <p className='text-blue-500 underline cursor-pointer' onClick={handleReadMoreClick}>Read More</p>
-
-
-                      </div>
-                        <h1 className='font-semibold text-lg m-2'>Airport Information</h1>
-
-            <div className='border-2 rounded p-4'>
-                                    <h1 className='text-lg mb-4'><strong>Nearest Airport:</strong>&nbsp;{nearestAirport}</h1>
-
-                                    <h1 className='text-lg mb-4'><strong>Flight expenses included:</strong>&nbsp;{flightIncluded}</h1>
-
-                                    <h1 className='text-lg mb-4'><strong>Airport Pick up services provided:</strong>&nbsp;{airportPickup}</h1>
-                                  
-
-                                    </div>
-                                                            <h1 className='font-semibold text-lg m-2'>Facilities</h1>
-
-                                    <div className='border-2 rounded p-4'>
-                        <p className={`text-md mb-2 ${expanded ? '' : 'line-clamp-3'}`}>
-        {included}
-      </p>
-
-      <button
-        type='button'
-        onClick={() => setExpanded(!expanded)}
-        aria-expanded={expanded}
-        className='text-blue-600 hover:underline'
-      >
-        {expanded ? 'Read less' : 'Read more'}
-      </button>
-
-                                      
-                                      </div>
-                                     <h1 className='font-semibold text-lg m-2'>Not Included</h1>
-                               <div className='border-2 rounded p-4'>
-                                                        <p className='text-md mb-2'>{notIncluded}</p>
-
-     
-
-
-                                      
-                                      </div>
-                                    {room1Exists &&
-                                    <div>
-                                      <h1 className='font-semibold text-lg m-2'>Accommodation Type 1/Package 1</h1>
-
-                                    <div className='border-2 lg:flex sm:grid rounded w-full'>
-
-                                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1  gap-4 p-4 h-auto">
-
-            {imageListRoom1.length > 0 &&  imageListRoom1.slice(0,2).map((imageUrl, index) => (
-              <div>
-      <img className="w-200 h-200 mt-5  justify-center object-cover cursor-pointer"  src={imageUrl} alt="Retreats Around The World" key={index} onClick={()=>passImageUrl1(index)} onContextMenu={(e)=>e.preventDefault()}/>
-                
-              
-              
-                  </div>
-              
-          ))}
-                <ImageModal isOpen={openSomething1}  >
-                                         <ImageSlider slides={imageListRoom1} index={imageIndex} closeSlider={()=>setOpenSomething1(false)}/>
-
-                  </ImageModal>
-
-                    </div>
-
-                                      <div className='lg:grid-cols-3 md:grid-cols-1 sm:grid-cols-1 w-full p-4 text-center h-auto'>
-
-                       {pricePerNightRoom1 && <h1 className='text-lg h-auto'>${priceRoom1}{currency}&nbsp;/night</h1>}
-                                                <h1 className='text-lg h-auto'>Total price you pay if you select Room 1: ${totalPriceRoom1}&nbsp;{currency}</h1>
-                                                
-                                                  <StripeCheckout 
-         stripeKey='pk_live_51UKjoV7aU9DNgnpHlTFTW847Ns2CVVSrOZ8XXVx5sgXrkZyaMIZdSw9jp3NmCDMWbNK9RMRogwH7lRLAKmHbSgaB009220tPJm'
-         token={makePayment}
-         name='Retreats Around The World'
-         amount={totalPriceRoom1*100}
-        >
-        <Button className="bg-lime-700 hover:bg-white text-center sm:w-full sm:justify-center lg:w-60 hover:text-lime-700 md:w-40  text-white  m-2">
-         Book this Package
-        </Button>
-
-          </StripeCheckout>
-          
-
-                                                                       <h1 className='text-lg h-auto'>{accommodation1}</h1>
-                                                                        <a href={linkRoom1} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
-                                                                          Visit Room 1
-                                                                        </a>
-
-                                                                       <h1 className='text-lg h-auto'>Include breakfast: {includesRoom1Breakfast}</h1>
-                                                                       <h1 className='text-lg h-auto'>Include Wi-Fi: {includesWifiRoom1}</h1>
-                          </div>
-                  
-                        
-                          
-
-            </div>
-            </div>
-            }
+              {changingDate &&
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Start date">
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                      <DatePicker value={value} onChange={(e)=>startAtDate(e)}/>
+                    </LocalizationProvider>
+                  </Field>
+                  <Field label="End date of retreat">
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                      <DatePicker value={value} onChange={(e)=>endAtDate(e)}/>
+                    </LocalizationProvider>
+                  </Field>
+                </div>
+              }
+            </EditGroup>
+
+            {room1Exists &&
+              <RoomEditor n={1}
+                description={accommodation1} onDescription={(e)=> setAccommodation1(e.target.value)}
+                perNight={priceRoom1} onPerNight={pricing1}
+                total={totalPriceRoom1} onTotal={priceTotalRoom1}
+                breakfast={includesRoom1Breakfast} onBreakfast={(e) => setIncludesRoom1Breakfast(e.target.value)}
+                images={imageListRoom1} onDelete={delImgEditRoom1} onPick={pickFile} onUpload={uploadImageRoom1}
+              />}
             {room2Exists &&
-            <div>
-                 <h1 className='font-semibold text-lg m-2'>Accommodation Type 2/Package 2</h1>
+              <RoomEditor n={2}
+                description={accommodation2} onDescription={(e)=> setAccommodation2(e.target.value)}
+                perNight={priceRoom2} onPerNight={pricing2}
+                total={totalPriceRoom2} onTotal={priceTotalRoom2}
+                breakfast={includesRoom2Breakfast} onBreakfast={(e) => setIncludesRoom2Breakfast(e.target.value)}
+                images={imageListRoom2} onDelete={delImgEditRoom2} onPick={pickFile} onUpload={uploadImageRoom2}
+              />}
+            {room3Exists &&
+              <RoomEditor n={3}
+                description={accommodation3} onDescription={(e)=> setAccommodation3(e.target.value)}
+                perNight={priceRoom3} onPerNight={pricing3}
+                total={totalPriceRoom3} onTotal={priceTotalRoom3}
+                breakfast={includesRoom3Breakfast} onBreakfast={(e) => setIncludesRoom3Breakfast(e.target.value)}
+                images={imageListRoom3} onDelete={delImgEditRoom3} onPick={pickFile} onUpload={uploadImageRoom3}
+              />}
+            {room4Exists &&
+              <RoomEditor n={4}
+                description={accommodation4} onDescription={(e)=> setAccommodation4(e.target.value)}
+                perNight={priceRoom4} onPerNight={pricing4}
+                total={totalPriceRoom4} onTotal={priceTotalRoom4}
+                breakfast={includesRoom4Breakfast} onBreakfast={(e) => setIncludesRoom4Breakfast(e.target.value)}
+                images={imageListRoom4} onDelete={delImgEditRoom4} onPick={pickFile} onUpload={uploadImageRoom4}
+              />}
 
-                                    <div className='border-2 lg:flex sm:grid rounded w-full'>
-                                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1  gap-4 p-4 h-auto">
+            <EditGroup title="Retreat photos">
+              <EditableImages images={imageList} onDelete={delImgEdit} />
+              <ImageUploader label="Add retreat photos" onPick={pickFile} onUpload={uploadImage} />
+            </EditGroup>
 
-            {imageListRoom2.length > 0 &&  imageListRoom2.slice(0,2).map((imageUrl, index) => (
-              <div>
-                <img className="w-200 h-200 mt-5  justify-center object-cover cursor-pointer" src={imageUrl} alt="Retreats Around The World" key={index} onClick={()=>passImageUrl2(index)} onContextMenu={(e)=>e.preventDefault()}/>
-                
-     
-              
-                  </div>
-              
-          ))}
-               <ImageModal isOpen={openSomething2}  >
-                                         <ImageSlider slides={imageListRoom2} index={imageIndex} closeSlider={()=>setOpenSomething2(false)}/>
+            <EditGroup title="Travel">
+              <Field label="Nearest airport">
+                <input type="text" value={nearestAirport} onChange={airport} className={inputCls}/>
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Airport pickup provided">
+                  <select className={inputCls} onChange={(e)=>setAirportPickup(e.target.value)}>
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </Field>
+                <Field label="Flight expense included">
+                  <YesNoSelect value={flightIncluded ?? ''} onChange={(e) => setFlightIncluded(e.target.value)} />
+                </Field>
+              </div>
+            </EditGroup>
 
-                  </ImageModal>
-
-
-                    </div>
-
-                                      <div className='lg:grid-cols-3 md:grid-cols-1 sm:grid-cols-1 w-full p-4 text-center h-auto'>
-                                                                       {pricePerNightRoom2 && <h1 className='text-lg h-auto'>${priceRoom2}&nbsp;{currency}/night</h1>}
-                                                                    <h1 className='text-lg h-auto'>Total price of Retreat you pay if you select Room 2: ${totalPriceRoom2}&nbsp;{currency}</h1>
- <StripeCheckout 
-         stripeKey='pk_live_51UKjoV7aU9DNgnpHlTFTW847Ns2CVVSrOZ8XXVx5sgXrkZyaMIZdSw9jp3NmCDMWbNK9RMRogwH7lRLAKmHbSgaB009220tPJm'
-         token={makePayment}
-         name='Retreats Around The World'
-         amount={totalPriceRoom2*100}
-        >
-        <Button className="bg-lime-700 hover:bg-white text-center sm:w-full sm:justify-center lg:w-60 hover:text-lime-700 md:w-40  text-white  m-2">
-         Book this Package
-        </Button>
-
-          </StripeCheckout>
-          
-                                                                     <h1 className='text-lg h-auto'>{accommodation2}</h1>
-                                                <h1 className='text-lg h-auto'>Link to Room 1: <a href={linkRoom1} target="_blank" rel="noopener noreferrer">Visit Room 1</a></h1>
-
-                                                                      <h1 className='text-lg h-auto'>Include breakfast: {includesRoom2Breakfast}</h1>
-                                                                      <h1 className='text-lg h-auto'>Include Wi-Fi: {includesWifiRoom2}</h1>
-                                                                      
-                                                                      </div>
-
-         
-                    </div>
-                    </div>}
-                    {room3Exists &&
-                    <div>
-                      <h1 className='font-semibold text-lg m-2'>Accommodation Type 3/Package 3</h1>
-
-                                    <div className='border-2 lg:flex sm:grid  rounded w-full'>
-                       <div className="grid grid-cols-1 lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1 gap-4 p-4 h-auto">
-
-            {imageListRoom3.length > 0 &&  imageListRoom3.slice(0,2).map((imageUrl, index) => (
-              <div>
-                <img className="w-200 h-200 mt-5  justify-center object-cover cursor-pointer" src={imageUrl} key={index} onClick={()=>passImageUrl3(index)} alt="Retreats Around The World" onContextMenu={(e)=>e.preventDefault()}/>
-                
-              
-              
-                  </div>
-              
-          ))}
-                <ImageModal isOpen={openSomething3}  >
-              <ImageSlider slides={imageListRoom3} index={imageIndex} closeSlider={()=>setOpenSomething3(false)}/>
-
-                  </ImageModal>
-
-
-                    </div>
-                                      <div className='lg:grid-cols-3 md:grid-cols-1 sm:grid-cols-1 w-full p-4 text-center h-auto'>
-
-                       {pricePerNightRoom3 && <h1 className='text-lg h-auto'>${priceRoom3}/night&nbsp;{currency}</h1>}
-                                                <h1 className='text-lg h-auto'>Total Price of Retreat you pay if you select Room 3: ${totalPriceRoom3}&nbsp;{currency}</h1>
-
-                          <StripeCheckout 
-         stripeKey='pk_live_51UKjoV7aU9DNgnpHlTFTW847Ns2CVVSrOZ8XXVx5sgXrkZyaMIZdSw9jp3NmCDMWbNK9RMRogwH7lRLAKmHbSgaB009220tPJm'
-         token={makePayment}
-         name='Retreats Around The World'
-         amount={totalPriceRoom3*100}
-        >
-        <Button className="bg-lime-700 hover:bg-white text-center sm:w-full sm:justify-center lg:w-60 hover:text-lime-700 md:w-40  text-white  m-2">
-         Book this Package
-        </Button>
-
-          </StripeCheckout>
-                        <h1 className='text-lg h-auto'>{accommodation3}</h1>
-                      
-                      
-                        <h1 className='text-lg h-auto'>Include breakfast: {includesRoom3Breakfast}</h1>
-                        <h1 className='text-lg h-auto'>Include Wi-Fi: {includesWifiRoom3}</h1>
-
-                     </div>
-                    </div>
-                    </div>}
-                       {room4Exists &&
-                    <div>
-                      <h1 className='font-semibold text-lg m-2'>Accommodation Type 4/Package 4</h1>
-
-                                    <div className='border-2 lg:flex sm:grid  rounded w-full'>
-                       <div className="grid grid-cols-1 lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1 gap-4 p-4 h-auto">
-
-            {imageListRoom4.length > 0 &&  imageListRoom4.slice(0,2).map((imageUrl, index) => (
-              <div>
-                <img className="w-200 h-200 mt-5  justify-center object-cover cursor-pointer" src={imageUrl} key={index} onClick={()=>passImageUrl4(index)} alt="Retreats Around The World" onContextMenu={(e)=>e.preventDefault()}/>
-                
-              
-              
-                  </div>
-              
-          ))}
-                <ImageModal isOpen={openSomething4}  >
-              <ImageSlider slides={imageListRoom4} index={imageIndex} closeSlider={()=>setOpenSomething4(false)}/>
-
-                  </ImageModal>
-
-
-                    </div>
-                                      <div className='lg:grid-cols-3 md:grid-cols-1 sm:grid-cols-1 w-full p-4 text-center h-auto'>
-
-                        {pricePerNightRoom4 && <h1 className='text-lg h-auto'>${priceRoom4}/night&nbsp;{currency}</h1>}
-                                                <h1 className='text-lg h-auto'>Total Price of Retreat you pay if you select Room 3: ${totalPriceRoom4}&nbsp;{currency}</h1>
-
-                          <StripeCheckout 
-         stripeKey='pk_live_51UKjoV7aU9DNgnpHlTFTW847Ns2CVVSrOZ8XXVx5sgXrkZyaMIZdSw9jp3NmCDMWbNK9RMRogwH7lRLAKmHbSgaB009220tPJm'
-         token={makePayment}
-         name='Retreats Around The World'
-         amount={totalPriceRoom4*100}
-        >
-        <Button className="bg-lime-700 hover:bg-white text-center sm:w-full sm:justify-center lg:w-60 hover:text-lime-700 md:w-40  text-white  m-2">
-         Book this Package
-        </Button>
-
-          </StripeCheckout>
-                        <h1 className='text-lg h-auto'>{accommodation4}</h1>
-                      
-                      
-                        <h1 className='text-lg h-auto'>Include breakfast: {includesRoom4Breakfast}</h1>
-                        <h1 className='text-lg h-auto'>Include Wi-Fi: {includesWifiRoom4}</h1>
-                     </div>
-                    </div>
-                    </div>}
-                     {room5Exists &&
-                    <div>
-                      <h1 className='font-semibold text-lg m-2'>Accommodation Type 5/Package 5</h1>
-
-                                    <div className='border-2 lg:flex sm:grid  rounded w-full'>
-                       <div className="grid grid-cols-1 lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1 gap-4 p-4 h-auto">
-
-            {imageListRoom5.length > 0 &&  imageListRoom5.slice(0,2).map((imageUrl, index) => (
-              <div>
-                <img className="w-200 h-200 mt-5  justify-center object-cover cursor-pointer" src={imageUrl} key={index} onClick={()=>passImageUrl5(index)} alt="Retreats Around The World" onContextMenu={(e)=>e.preventDefault()}/>
-                
-              
-              
-                  </div>
-              
-          ))}
-                <ImageModal isOpen={openSomething5}  >
-              <ImageSlider slides={imageListRoom5} index={imageIndex} closeSlider={()=>setOpenSomething5(false)}/>
-
-                  </ImageModal>
-
-
-                    </div>
-                                      <div className='lg:grid-cols-3 md:grid-cols-1 sm:grid-cols-1 w-full p-4 text-center h-auto'>
-
-                        {pricePerNightRoom5 && <h1 className='text-lg h-auto'>${priceRoom5}/night&nbsp;{currency}</h1>}
-                                                <h1 className='text-lg h-auto'>Total Price of Retreat you pay if you select Room 5: ${totalPriceRoom5}&nbsp;{currency}</h1>
-
-                          <StripeCheckout 
-         stripeKey='pk_live_51UKjoV7aU9DNgnpHlTFTW847Ns2CVVSrOZ8XXVx5sgXrkZyaMIZdSw9jp3NmCDMWbNK9RMRogwH7lRLAKmHbSgaB009220tPJm'
-         token={makePayment}
-         name='Retreats Around The World'
-         amount={totalPriceRoom5*100}
-        >
-        <Button className="bg-lime-700 hover:bg-white text-center sm:w-full sm:justify-center lg:w-60 hover:text-lime-700 md:w-40  text-white  m-2">
-         Book this Package
-        </Button>
-
-          </StripeCheckout>
-                        <h1 className='text-lg h-auto'>{accommodation5}</h1>
-                      
-                      
-                        <h1 className='text-lg h-auto'>Include breakfast: {includesRoom5Breakfast}</h1>
-                        <h1 className='text-lg h-auto'>Include Wi-Fi: {includesWifiRoom5}</h1>
-                     </div>
-                    </div>
-                    </div>}
-                    <div className='lg:grid-cols-3 md:grid-cols-1 sm:grid-cols-1 w-full p-4 text-center h-auto border-2'>
-                      <h1>Cancellation Policies</h1>
-            <h3>{policies}</h3>
-            <h3 className='text-md'>Deposit required: ${deposit}</h3>
-
-            
-           </div>
+            <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-stone-200 bg-white/95 px-6 py-4 backdrop-blur sm:-mx-8 sm:-mb-8 sm:px-8">
+              <Button type="button" className={btnOutline} onClick={()=>setEditModal(false)}>Cancel</Button>
+              <Button className={`${btnPrimary} px-8`} onClick={saveChanges}>Save</Button>
             </div>
-            
-            
+          </form>
+        </div>
+      </Modal>
+
+      {/* ================================== Page ================================== */}
+      <div className="mx-auto max-w-6xl px-4 pb-20 pt-24 sm:px-6">
+
+        {/* ------------------------------- Title block ------------------------------- */}
+        <header className="mb-8">
+          {typeList.length > 0 && (
+            <ul className="mb-4 flex flex-wrap gap-2">
+              {typeList.map((t, i) => (
+                <li key={i} className="rounded-full bg-lime-100 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-lime-800">
+                  {t}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-serif text-4xl leading-tight text-stone-900 sm:text-5xl">{retreatName}</h1>
+              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-stone-600">
+                {placeLabel && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-4 w-4 text-lime-700" aria-hidden="true" /> {placeLabel}
+                  </span>
+                )}
+                {centerName && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Building2 className="h-4 w-4 text-lime-700" aria-hidden="true" /> {centerName}
+                  </span>
+                )}
+                {!yearRound && dateRange && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarDays className="h-4 w-4 text-lime-700" aria-hidden="true" /> {dateRange}
+                  </span>
+                )}
+                {yearRound && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarDays className="h-4 w-4 text-lime-700" aria-hidden="true" /> Offered year round
+                  </span>
+                )}
+              </div>
+            </div>
             {hostIsUser &&
-            <h1>{allRetreats}</h1>
+              <Button className={btnOutline} onClick={()=>setEditModal(true)}>
+                <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" /> Edit info
+              </Button>
             }
-                        
           </div>
-          
-            <center>            <div className="grid grid-cols-1 md:grid-cols-2 sm:grid-cols-1 lg:grid-cols-3  gap-2   m-4 mt-6 justify-center align-center items-center justify-items-center" >
+        </header>
 
-          
-            {imageList.length > 0 &&  imageList.map((imageUrl, index) => (
-                           <div className="flex justify-center items-center lg:grid-cols-3 h-75  sm:w-full border-2 border-gray-300 rounded" key={index}>
+        {/* ------------------------------- Hero gallery ------------------------------ */}
+        {imageList.length > 0 && (
+          <div className="relative mb-10">
+            {imageList.length >= 5 ? (
+              <div className="grid grid-cols-2 gap-2 overflow-hidden rounded-3xl lg:h-[30rem] lg:grid-cols-4 lg:grid-rows-2">
+                {imageList.slice(0, 5).map((imageUrl, index) => (
+                  <button
+                    type="button"
+                    key={index}
+                    onClick={()=>viewAllPhotos(index)}
+                    className={`group relative overflow-hidden bg-stone-200 ${
+                      index === 0 ? 'col-span-2 aspect-[16/10] lg:row-span-2 lg:aspect-auto' : 'aspect-[4/3] lg:aspect-auto'
+                    }`}
+                  >
+                    <img
+                      className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      src={imageUrl}
+                      alt="Retreats Around The World"
+                      onContextMenu={noContextMenu}
+                    />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className={`grid gap-2 overflow-hidden rounded-3xl ${imageList.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                {imageList.map((imageUrl, index) => (
+                  <button
+                    type="button"
+                    key={index}
+                    onClick={()=>viewAllPhotos(index)}
+                    className={`group relative overflow-hidden bg-stone-200 ${imageList.length === 1 ? 'aspect-[21/9]' : 'aspect-[16/10]'}`}
+                  >
+                    <img
+                      className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      src={imageUrl}
+                      alt="Retreats Around The World"
+                      onContextMenu={noContextMenu}
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+            <Button
+              className="absolute bottom-4 right-4 border border-stone-200 bg-white/95 text-stone-900 shadow-md hover:bg-white"
+              onClick={()=>viewAllPhotos(0)}
+            >
+              <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" /> View all photos
+            </Button>
+          </div>
+        )}
 
-                <img className="w-full rounded  h-full  sm:w-full items-center cursor-pointer" src={imageUrl} key={index} onClick={()=>passImageUrl(index)} alt="Retreats Around The World" onContextMenu={(e)=>e.preventDefault()}/>
-                
-              
-              
+        <div className="grid gap-8 lg:grid-cols-3">
+
+          {/* ------------------------------ Booking card ------------------------------ */}
+          <aside className="min-w-0 lg:order-2">
+            <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-lg lg:sticky lg:top-24">
+              <p className="text-sm text-stone-500">From</p>
+              <p className="font-serif text-4xl text-stone-900">
+                ${fmt(price)} <span className="font-sans text-base text-stone-500">{currency}</span>
+              </p>
+              {nights > 0 && (
+                <p className="mt-1 text-sm text-stone-600">{days} days · {nights} nights</p>
+              )}
+
+              {!yearRound && dateRange && (
+                <div className="mt-5 flex items-start gap-3 rounded-xl bg-stone-50 p-4">
+                  <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-lime-700" aria-hidden="true" />
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-widest text-stone-500">Dates</p>
+                    <p className="text-stone-900">{dateRange}</p>
                   </div>
-              
-          ))}
-                <ImageModal isOpen={openSomething} >
-                        <ImageSlider slides={imageList} index={imageIndex} closeSlider={()=>setOpenSomething(false)}/>
+                </div>
+              )}
 
+              {yearRound &&
+                <div className="mt-5 space-y-4 rounded-xl bg-stone-50 p-4">
+                  <p className="text-sm text-stone-700">This retreat is offered year round. Pick your preferred dates:</p>
+                  <Field label="Start date of availability">
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                      <DatePicker value={value} onChange={(e)=>startRetreatDate(e)}/>
+                    </LocalizationProvider>
+                  </Field>
+                  <Field label="End date of availability">
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                      <DatePicker value={value} onChange={(e)=>endRetreatDate(e)}/>
+                    </LocalizationProvider>
+                  </Field>
+                </div>
+              }
 
-                  </ImageModal>
+              {bookingOptions.length > 0 && (
+                <div className="mt-5 min-w-0" role="radiogroup" aria-label="Choose what to book">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-stone-500">Choose what to book</p>
+                  <div className="space-y-2">
+                    {bookingOptions.map((o) => {
+                      const active = selected?.id === o.id;
+                      return (
+                        <label
+                          key={o.id}
+                          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
+                            active ? 'border-lime-700 bg-lime-50 ring-1 ring-lime-700' : 'border-stone-200 hover:border-stone-400'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="booking-option"
+                            className="mt-1 h-4 w-4 shrink-0 accent-lime-700"
+                            checked={active}
+                            onChange={() => setSelectedOption(o.id)}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-medium text-stone-900">{o.label}</span>
+                            {o.sub && <span className="block break-words text-xs text-stone-500 line-clamp-2">{o.sub}</span>}
+                          </span>
+                          <strong className="whitespace-nowrap text-sm text-stone-900">${fmt(o.amount)}</strong>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
-                    </div>
-                    </center>
+              {flightIncluded === "Yes" && (
+                <p className="mt-4 inline-flex items-center gap-2 text-sm text-lime-800">
+                  <Plane className="h-4 w-4" aria-hidden="true" /> Flight expenses included in the price
+                </p>
+              )}
+
+              <div className="mt-6 flex flex-col gap-3">
+                {selected && (
+                  <StripeCheckout
+                    key={selected.id}
+                    stripeKey={STRIPE_KEY}
+                    token={(token) => makePayment(token, selected)}
+                    name='Retreats Around The World'
+                    description={selected.isDeposit ? `Deposit – ${retreatName}` : `${selected.label} – ${retreatName}`}
+                    amount={Math.round(selected.amount*100)}
+                  >
+                    <Button className={`w-full py-6 text-base ${btnPrimary}`}>
+                      {selected.isDeposit
+                        ? `Pay $${fmt(selected.amount)} deposit`
+                        : `Book Package ${selected.packageNumber} · $${fmt(selected.amount)}`}
+                    </Button>
+                  </StripeCheckout>
+                )}
+                <Button className={`w-full ${btnOutline}`} onClick={()=>setInquiryModal(true)}>
+                  <Mail className="mr-1.5 h-4 w-4" aria-hidden="true" /> Inquire
+                </Button>
+              </div>
+
+              <div className="mt-6 border-t border-stone-100 pt-5 text-center">
+                <p className="text-xs text-stone-500">We accept all major credit cards</p>
+                <div className="mt-3 flex items-center justify-center gap-4">
+                  <img src={visa} alt="Visa" className="h-6 w-auto" />
+                  <img src={amex} alt="American Express" className="h-6 w-auto" />
+                  <img src={mastercard} alt="Mastercard" className="h-6 w-auto" />
+                  <img src={discover} alt="Discover" className="h-6 w-auto" />
+                </div>
+                <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-stone-500">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Powered by Stripe &copy;
+                </p>
+                <p className="mt-1 text-xs text-stone-500">Payment will be charged by Retreats Around The World</p>
+              </div>
+            </div>
+          </aside>
+
+          {/* ------------------------------ Main content ------------------------------ */}
+          <div className="min-w-0 space-y-6 lg:order-1 lg:col-span-2">
+
+            {welcomeMessage && (
+              <blockquote className="rounded-2xl border-l-4 border-lime-700 bg-lime-50 px-6 py-6 font-serif text-xl italic leading-relaxed text-stone-800 sm:px-8">
+                {welcomeMessage}
+              </blockquote>
+            )}
+
+            {(message1 || message2 || message3) && (
+              <Section title="Highlights" icon={Sparkles}>
+                <div className="space-y-3 whitespace-pre-line leading-relaxed text-stone-700">
+                  {message1 && <p>{message1}</p>}
+                  {message2 && <p className="font-semibold text-stone-900">{message2}</p>}
+                  {message3 && <p className="font-semibold text-stone-900">{message3}</p>}
+                </div>
+              </Section>
+            )}
+
+            <Section title={coHosts.length > 0 ? 'Your hosts' : 'Your host'} icon={Users}>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <PersonCard role="Host" name={`${hostFirstName} ${hostLastName}`} image={hostPic}>
+                  <Button className={`w-full ${btnPrimary}`} onClick={() => window.open(`/host/${hostId}`, '_blank', 'noreferrer')} >
+                    Check out {hostFirstName}
+                  </Button>
+                  <Button className={`w-full ${btnOutline}`} onClick={()=>setInquiryModal(true)}>Inquire</Button>
+                </PersonCard>
+                {coHosts.map((h, i) => (
+                  <PersonCard key={i} role="Host" name={`${h.first} ${h.last}`} about={h.about} image={h.images[0]} />
+                ))}
+                {chefExists &&
+                  <PersonCard role="Chef" name={`${chefFirstName} ${chefLastName}`} about={aboutChef} image={imageListChef[0]} />
+                }
+              </div>
+            </Section>
+
+            {kind && (
+              <Section title="Kind of retreat" icon={Leaf}>
+                <ExpandableText>{kind}</ExpandableText>
+              </Section>
+            )}
+
+            {itinerary && (
+              <Section title="Itinerary" icon={ListChecks}>
+                <ExpandableText lines={6}>
+                  <Itinerary itinerary={itinerary} />
+                </ExpandableText>
+              </Section>
+            )}
+
+            <Section title={nameOfCity || 'Location'} icon={MapPin}>
+              {cityPic && (
+                <img
+                  src={cityPic}
+                  alt="Retreats Around The World"
+                  className="mb-6 aspect-[16/9] w-full rounded-xl object-cover"
+                  onContextMenu={noContextMenu}
+                />
+              )}
+              <dl className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-widest text-stone-500">Retreat center / hotel / Airbnb</dt>
+                  <dd className="mt-1 text-stone-900">{centerName}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-widest text-stone-500">Address</dt>
+                  <dd className="mt-1 text-stone-900">{retreatAddress}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-widest text-stone-500">Country</dt>
+                  <dd className="mt-1 text-stone-900">{country}</dd>
+                </div>
+              </dl>
+              {city && (
+                <div className="mt-6 border-t border-stone-100 pt-6">
+                  <h3 className="mb-2 font-semibold text-stone-900">About the city / region / village / town</h3>
+                  <ExpandableText>{city}</ExpandableText>
+                </div>
+              )}
+            </Section>
+
+            {(aboutFood || foodPic) && (
+              <Section title="Food that will be served" icon={Utensils}>
+                {foodPic && (
+                  <img
+                    src={foodPic}
+                    alt="Retreats Around The World"
+                    className="mb-6 aspect-[16/9] w-full rounded-xl object-cover"
+                    onContextMenu={noContextMenu}
+                  />
+                )}
+                {aboutFood && <ExpandableText>{aboutFood}</ExpandableText>}
+              </Section>
+            )}
+
+            {(included || notIncluded) && (
+              <div className="grid gap-6 md:grid-cols-2">
+                {included && (
+                  <Section title="Facilities" icon={Check}>
+                    <ExpandableText lines={6}>{included}</ExpandableText>
+                  </Section>
+                )}
+                {notIncluded && (
+                  <Section title="Not included" icon={X}>
+                    <p className="whitespace-pre-line leading-relaxed text-stone-700">{notIncluded}</p>
+                  </Section>
+                )}
+              </div>
+            )}
+
+            <Section title="Airport information" icon={Plane}>
+              <dl className="divide-y divide-stone-100">
+                <div className="flex flex-wrap justify-between gap-2 py-3">
+                  <dt className="text-stone-600">Nearest airport</dt>
+                  <dd className="font-medium text-stone-900">{nearestAirport}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2 py-3">
+                  <dt className="text-stone-600">Flight expenses included</dt>
+                  <dd className="font-medium text-stone-900">{flightIncluded}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2 py-3">
+                  <dt className="text-stone-600">Airport pick up services provided</dt>
+                  <dd className="font-medium text-stone-900">{airportPickup}</dd>
+                </div>
+              </dl>
+            </Section>
+
+            {rooms.length > 0 && (
+              <div className="space-y-5">
+                <h2 className="flex items-center gap-2.5 pt-4 font-serif text-3xl text-stone-900">
+                  <BedDouble className="h-6 w-6 text-lime-700" aria-hidden="true" /> Accommodations &amp; packages
+                </h2>
+                {rooms.map((r) => (
+                  <RoomCard
+                    key={r.n}
+                    n={r.n}
+                    images={r.images}
+                    onImageClick={r.open}
+                    showPerNight={r.showPerNight}
+                    perNight={r.perNight}
+                    total={r.total}
+                    currency={currency}
+                    description={r.description}
+                    breakfast={r.breakfast}
+                    wifi={r.wifi}
+                    link={r.link}
+                  >
+                    <StripeCheckout
+                      stripeKey={STRIPE_KEY}
+                      token={(token) => makePayment(token, bookingOptions.find((o) => o.id === `room${r.n}`))}
+                      name='Retreats Around The World'
+                      description={`Room / Package ${r.n} – ${retreatName}`}
+                      amount={Math.round(r.total*100)}
+                    >
+                      <Button className={`px-8 ${btnPrimary}`}>Book this package</Button>
+                    </StripeCheckout>
+                  </RoomCard>
+                ))}
+              </div>
+            )}
+
+            <Section title="Cancellation policies" icon={ShieldCheck}>
+              {policies && <p className="whitespace-pre-line leading-relaxed text-stone-700">{policies}</p>}
+              <p className="mt-4 inline-block rounded-lg bg-stone-100 px-4 py-2 text-sm text-stone-800">
+                Deposit required: <strong>${fmt(deposit)}</strong>
+              </p>
+            </Section>
           </div>
+        </div>
+
+        {/* ------------------------------- Full gallery ------------------------------ */}
+        {imageList.length > 0 && (
+          <section className="mt-16">
+            <h2 className="mb-6 flex items-center gap-2.5 font-serif text-3xl text-stone-900">
+              <Camera className="h-6 w-6 text-lime-700" aria-hidden="true" /> Gallery
+            </h2>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              {imageList.map((imageUrl, index) => (
+                <button
+                  type="button"
+                  key={index}
+                  onClick={()=>passImageUrl(index)}
+                  className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-stone-200"
+                >
+                  <img
+                    className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    src={imageUrl}
+                    alt="Retreats Around The World"
+                    onContextMenu={noContextMenu}
+                  />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   )
 }
 
 export default RetreatDetails
-
-
