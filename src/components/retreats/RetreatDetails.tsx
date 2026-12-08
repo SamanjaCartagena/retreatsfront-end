@@ -136,12 +136,15 @@ function RetreatDetails() {
     const [imageListHost3, setImageListHost3]= useState([])
     const [imageListHost4, setImageListHost4] = useState([])
     const [imageListHost5, setImageListHost5] = useState([])
+    const [imageListHost6, setImageListHost6] = useState([])
     const [documentId, setDocumentId] = useState("");
     const [retreatType, setRetreatType] = useState(""); 
     const [hostEmail, setHostEmail] = useState("");
     const [cityPic, setCityPic] = useState("");
     const [imageListChef, setImageListChef] = useState([])
     const [currentIndex, setCurrentIndex] = useState(0)
+
+    const [linkRoom1, setLinkRoom1] = useState("")
 
     const [deposit,setDeposit] = useState(0.0)
     const [policies, setPolicies] = useState("")
@@ -200,7 +203,11 @@ function RetreatDetails() {
     const [includesRoom4Breakfast, setIncludesRoom4Breakfast] = useState("")
 
 
-
+   /**Host 6 */
+   const [host6Exists, setHost6Exists] = useState(false)
+   const [host6FirstName, setHost6FirstName] = useState("")
+    const [host6LastName, setHost6LastName] = useState("")
+    const [aboutHost6, setAboutHost6] = useState("")
 
 
 
@@ -964,6 +971,11 @@ useEffect(()=>{
             setNotIncluded(doc.data().notIncluded)
             setItinerary(doc.data().itinerary)
             setYearRound(doc.data().yearRound)
+            setLinkRoom1(doc.data().linkRoom1)
+            setHost6Exists(doc.data().host6Exists)
+            setHost6FirstName(doc.data().host6FirstName)
+            setHost6LastName(doc.data().host6LastName)
+            setAboutHost6(doc.data().aboutHost6)
 
 
 
@@ -1004,6 +1016,7 @@ useEffect(()=>{
             const imageListRefHost3 = ref(storage, `/retreatimages/host3/${retreatId}`)
             const imageListRefHost4 = ref(storage, `/retreatimages/host4/${retreatId}`)
             const imageListRefHost5 = ref(storage, `/retreatimages/host5/${retreatId}`)
+            const imageListRefHost6 = ref(storage, `/retreatimages/host6/${retreatId}`)
             const imageListRefRoom5 = ref(storage, `/retreatimages/room5/${retreatId}`)
             const imageListRefChef = ref(storage, `/retreatimages/chef/${retreatId}`)
 
@@ -1084,6 +1097,14 @@ useEffect(()=>{
                             res.items.forEach((item)=>{
                               getDownloadURL(item).then((url)=>{
                                 setImageListHost5((prev)=>[...prev, url]);
+                                
+                              });
+                            });
+                          });
+                          listAll(imageListRefHost6).then((res)=>{
+                            res.items.forEach((item)=>{
+                              getDownloadURL(item).then((url)=>{
+                                setImageListHost6((prev)=>[...prev, url]);
                                 
                               });
                             });
@@ -1864,6 +1885,25 @@ useEffect(()=>{
                         </div>
 
             }
+                      {host6Exists &&
+            <div className='container'>
+            <h1 className='font-semibold text-lg m-2'>Name of Host:&nbsp;{host6FirstName}&nbsp;{host6LastName}</h1>
+                            <div className="grid lg:grid-cols-2 md:grid-cols-2 sm:grid-cols-1  gap-4 p-4 h-auto">
+                        <h1 className='text-md m-2'>{aboutHost6}</h1>
+
+            {imageListHost6.length > 0 &&  imageListHost6.slice(0,1).map((imageUrl, index) => (
+              <div>
+      <center><img className="w-60 h-60 mt-5 rounded justify-center object-cover cursor-pointer"  src={imageUrl} alt="Retreats Around The World" key={index} onContextMenu={(e)=>e.preventDefault()}/></center>
+              
+              
+                  </div>
+  
+          ))}
+          </div>
+
+                        </div>
+
+            }
             {chefExists &&
             <div className='container'>
                        <h1 className='font-semibold lg:text-lg sm:w-full sm:text-md m-2'>Name of Chef:&nbsp;{chefFirstName}&nbsp;{chefLastName}</h1>
@@ -2083,9 +2123,12 @@ useEffect(()=>{
           
 
                                                                        <h1 className='text-lg h-auto'>{accommodation1}</h1>
+                                                                        <a href={linkRoom1} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
+                                                                          Visit Room 1
+                                                                        </a>
+
                                                                        <h1 className='text-lg h-auto'>Include breakfast: {includesRoom1Breakfast}</h1>
                                                                        <h1 className='text-lg h-auto'>Include Wi-Fi: {includesWifiRoom1}</h1>
-                                                                      
                           </div>
                   
                         
@@ -2134,6 +2177,8 @@ useEffect(()=>{
           </StripeCheckout>
           
                                                                      <h1 className='text-lg h-auto'>{accommodation2}</h1>
+                                                <h1 className='text-lg h-auto'>Link to Room 1: <a href={linkRoom1} target="_blank" rel="noopener noreferrer">Visit Room 1</a></h1>
+
                                                                       <h1 className='text-lg h-auto'>Include breakfast: {includesRoom2Breakfast}</h1>
                                                                       <h1 className='text-lg h-auto'>Include Wi-Fi: {includesWifiRoom2}</h1>
                                                                       

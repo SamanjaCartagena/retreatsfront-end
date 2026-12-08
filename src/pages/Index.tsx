@@ -4,15 +4,14 @@ import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { CategoryFilter } from "@/components/CategoryFilter";
 import { RetreatCard } from "@/components/retreats/RetreatCard";
-import { FeaturedDestinations } from "@/components/Destinations";
 import { FeaturedCenters} from "@/components/centers/CenterDisplay";
 import { FeaturedGuides } from "@/components/guides/FeaturedGuides";
 import { Separator } from "@/components/ui/separator";
 import EventManagerDemo from "@/components/ui/demo";
-import { Partners } from "@/partners/Partners";
 import Contact from "@/components/contact/Contact";
 import DefaultFlightMultiRouteDemo from "@/components/ui/demoFlight";
 import { FeaturedEvents } from "@/components/guides/FeaturedEvents";
+import Demo from "@/components/ui/demoGallery";
 const Index = () => {
  
 
@@ -29,7 +28,7 @@ const Index = () => {
         <Separator className="my-4" />
         
         <EventManagerDemo />
-        <Partners/>
+        <Demo/>
        <FeaturedCenters/>
        <FeaturedGuides/>
        <FeaturedEvents/>

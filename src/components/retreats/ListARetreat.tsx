@@ -43,7 +43,36 @@ function ListARetreat() {
        const [refundable, setRefundable] = useState(false)
        const [itinerary, setItinerary] =useState("")
        
+   /**Package 1 */
+   const [package1Exists, setPackage1Exists] = useState(false)
+   const [nameOfPackage1, setNameOfPackage1] = useState("")
+   const [priceOfPackage1, setPriceOfPackage1] = useState(0.0)
+   const [descriptionOfPackage1, setDescriptionOfPackage1] = useState("")
 
+   /**Package 2 */
+   const [package2Exists, setPackage2Exists] = useState(false)
+   const [nameOfPackage2, setNameOfPackage2] = useState("")
+   const [priceOfPackage2, setPriceOfPackage2] = useState(0.0)
+   const [descriptionOfPackage2, setDescriptionOfPackage2] = useState("")
+
+   /**Package 3 */
+   const [package3Exists, setPackage3Exists] = useState(false)
+   const [nameOfPackage3, setNameOfPackage3] = useState("")
+   const [priceOfPackage3, setPriceOfPackage3] = useState(0.0)
+   const [descriptionOfPackage3, setDescriptionOfPackage3] = useState("")
+
+  /**Package 4 */
+    const [package4Exists, setPackage4Exists] = useState(false)
+    const [nameOfPackage4, setNameOfPackage4] = useState("")
+    const [priceOfPackage4, setPriceOfPackage4] = useState(0.0)
+    const [descriptionOfPackage4, setDescriptionOfPackage4] = useState("")
+
+    /**Package 5 */
+    const [package5Exists, setPackage5Exists] = useState(false)
+    const [nameOfPackage5, setNameOfPackage5] = useState("")
+    const [priceOfPackage5, setPriceOfPackage5] = useState(0.0)
+    const [descriptionOfPackage5, setDescriptionOfPackage5] = useState("")
+    
    /***Schedule */
    const [aboutFood, setAboutFood] = useState("")
   
@@ -53,7 +82,7 @@ function ListARetreat() {
   const [pricePerNightRoom4, setPricePerNightRoom4] = useState(false)
   const [pricePerNightRoom5, setPricePerNightRoom5] = useState(false)
 
-
+  const [linkRoom1, setLinkRoom1] = useState("")
 
    const [type1, setType1] = useState("")
    const [type2, setType2] = useState("")
@@ -78,6 +107,12 @@ function ListARetreat() {
    const [host5FirstName, setHost5FirstName] = useState("")
    const [host5LastName, setHost5LastName] = useState("")
    const [aboutHost5, setAboutHost5] = useState("")
+
+   /*Host 6 **/
+   const [host6Exists, setHost6Exists] = useState(false)
+    const [host6FirstName, setHost6FirstName] = useState("")
+    const [host6LastName, setHost6LastName] = useState("")
+    const [aboutHost6, setAboutHost6] = useState("")
 
    const [chefExists, setChefExists] = useState(false)
    const [chefFirstName, setChefFirstName] = useState("")
@@ -111,6 +146,7 @@ function ListARetreat() {
       const [imageListHost3, setImageListHost3] = useState([])
       const [imageListHost4, setImageListHost4] = useState([])
       const [imageListHost5, setImageListHost5] = useState([])
+      const [imageListHost6, setImageListHost6] = useState([])
 
 
       const [welcomeMessage, setWelcomeMessage] = useState("")
@@ -210,6 +246,15 @@ function ListARetreat() {
         const imageRef2 = ref(storage, url);
         deleteObject(imageRef2).then(() => {
           setImageListHost5((prev)=>prev.filter((imageUrl)=>imageUrl!==url));
+        }).catch((error) => {
+          console.error("Error deleting image: ", error);
+        });
+     }
+       const deleteImageHost6=(url)=>{
+        event.preventDefault()
+        const imageRef2 = ref(storage, url);
+        deleteObject(imageRef2).then(() => {
+          setImageListHost6((prev)=>prev.filter((imageUrl)=>imageUrl!==url));
         }).catch((error) => {
           console.error("Error deleting image: ", error);
         });
@@ -387,6 +432,22 @@ function ListARetreat() {
    
      }  
     }
+        const uploadHost6Image=(e)=>{
+        e.preventDefault();
+       // Create a root reference
+       if(imageUpload == null){ return;}
+       else{
+       
+       const imageHost6Ref = ref(storage, `/retreatimages/host6/${retreatKindId}/${imageUpload.name+v4()}`);
+       uploadBytes(imageHost6Ref, imageUpload).then((snapshot)=>{
+         getDownloadURL(snapshot.ref).then((url)=>{
+           setImageListHost6((prev)=>[...prev, url]);
+         }
+         );
+       });
+   
+     }  
+    }
     const uploadImage=(e)=>{
         e.preventDefault();
        // Create a root reference
@@ -544,6 +605,17 @@ function ListARetreat() {
   }
   else{
     setHost5Exists(false)
+  }
+}
+ const doesHost6Exist=(e)=>{
+    if(e.target.value=="Yes"){
+    setHost6Exists(true)
+  }
+  else if(e.target.value =="No"){
+    setHost6Exists(false)
+  }
+  else{
+    setHost6Exists(false)
   }
 }
 const doesChefExist=(e)=>{
@@ -773,6 +845,10 @@ const endAtDate=(e)=>{
                                           host5FirstName:host5FirstName,
                                           host5LastName:host5LastName,
                                           aboutHost5:aboutHost5,
+                                          host6Exists:host6Exists,
+                                          host6FirstName:host6FirstName,
+                                          host6LastName:host6LastName,
+                                          aboutHost6:aboutHost6,
                                          chefExists:chefExists,
                                          chefFirstName:chefFirstName,
                                          chefLastName:chefLastName,
@@ -838,7 +914,8 @@ const endAtDate=(e)=>{
                                          itinerary:itinerary,
                                          included:included,
                                          notIncluded:notIncluded,
-                                         yearRound:yearRound
+                                         yearRound:yearRound, 
+                                         linkRoom1:linkRoom1,
 
 
                                         
@@ -1186,6 +1263,54 @@ const endAtDate=(e)=>{
                 {imageListHost5.map((url)=>{
       return <div className='border-2 rounded border-solid border-lime-700  p-4'><img src={url} alt="Uploaded Image" key={url} style={{width:'250px',height:'350px;'}}/><br/>
                       <Button onClick={()=> deleteImageHost5(url)} className='bg-lime-700  text-white font-bold py-2 px-2 rounded focus:outline-none focus:shadow-outline  text-center'>Delete Image</Button>
+
+
+
+      </div>
+      
+     })}
+              </div>
+  </div>
+  }
+    <div className='m-4 border-2'>
+    <h2 className='text-lg font-bold justify-center m-4'>Is there any other host?</h2>
+  <label className='text-lg font-bold justify-center m-4'>Add Another Host? Host 6</label>&nbsp; &nbsp;
+  <select className='w-60' onChange={doesHost6Exist}>
+    <option className='border-2' value="No">No</option>
+    <option className='border-2' value="Yes">Yes</option>
+  </select>
+  </div>
+  {host6Exists &&
+  <div className='border-2 p-4'>
+   <div className="mb-4">
+      <label className="block text-gray-700 text-sm font-bold mb-2" >
+       First Name of Host6
+      </label>
+      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="name" type="text" placeholder="First Name of Host 6" onChange={(e)=>setHost6FirstName(e.target.value)}/>
+    </div>
+     <div className="mb-4">
+      <label className="block text-gray-700 text-sm font-bold mb-2" >
+       Last Name of Host6
+      </label>
+      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="name" type="text" placeholder="Last Name of Host 6" onChange={(e)=>setHost6LastName(e.target.value)}/>
+    </div>
+      <div className="mb-4">
+      <label className="block text-gray-700 text-sm font-bold mb-2" >
+       About Host6
+      </label>
+        <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500"  type="text" placeholder="Highlights of Retreat" onChange={(e)=>setAboutHost6(e.target.value)}></textarea>
+          
+    </div>
+     <div>
+            <label>Upload at least one pic of your host (required)</label>
+
+              <input type="file" id="profile-pic" className='bg-lime-700 w-60 cursor-pointer text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline m-2' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
+                    <Button onClick={uploadHost6Image} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline m-2'>Upload Host Image</Button>
+
+              <br/><br/>
+                {imageListHost6.map((url)=>{
+      return <div className='border-2 rounded border-solid border-lime-700  p-4'><img src={url} alt="Uploaded Image" key={url} style={{width:'250px',height:'350px;'}}/><br/>
+                      <Button onClick={()=> deleteImageHost6(url)} className='bg-lime-700  text-white font-bold py-2 px-2 rounded focus:outline-none focus:shadow-outline  text-center'>Delete Image</Button>
 
 
 
@@ -1790,6 +1915,12 @@ const endAtDate=(e)=>{
        About Room 1
       </label>
            <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write your thoughts here..." onChange={(e)=>setAccommodation1(e.target.value)}></textarea>
+  </div>
+  <div className='mb-4'>
+      <label>
+       Add link to Room 1 or Package 1 if you have a website for it
+      </label>
+           <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write your thoughts here..." onChange={(e)=>setLinkRoom1(e.target.value)}></textarea>
   </div>
      <div className="mb-4">
   

@@ -20,8 +20,8 @@ export default function DefaultFlightMultiRouteDemo(
 ) {
   const s = { ...settings, ...props };
   return (
-    <div className="container flex min-h-screen flex-col bg-background">
-      <div className="flex items-center justify-between px-4 py-2">
+    <div className="container flex min-h-screen flex-col bg-transparent p-6">
+      <div className="flex items-center justify-between">
         <h1 className="text-left text-2xl font-bold text-foreground underline">
           Flight Deals and Routes
         </h1>
@@ -37,7 +37,7 @@ export default function DefaultFlightMultiRouteDemo(
           <FlightCardDemo />
         </div>
 
-        <div className="h-[500px] w-full max-w-4xl min-w-0 overflow-hidden rounded-lg border bg-background shadow-sm lg:flex-1">
+        <div className="h-[500px] w-full max-w-4xl min-w-0 overflow-hidden rounded-lg border bg-transparent shadow-sm lg:flex-1">
           <Map center={s.center} zoom={s.zoom}>
             <FlightMultiRoute
               waypoints={s.waypoints}

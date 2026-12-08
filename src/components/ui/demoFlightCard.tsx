@@ -16,7 +16,7 @@ export default function FlightCardDemo() {
   };
 
   return (
-    <div className="flex min-h-[500px] w-full items-center justify-center bg-background p-4">
+    <div className="flex min-h-[500px] w-full items-center justify-center bg-transparent p-4">
       <FlightCard {...flightData} />
     </div>
   );
