@@ -1,7 +1,6 @@
 
-import { Card, CardContent,  } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { List, Star } from "lucide-react";
+import { List, Star, Tag, MapPin, DollarSign, ChevronDown, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { collection, query, getDocs, orderBy, limit, startAfter,  where, and, or, endBefore, limitToLast} from 'firebase/firestore';
 import {db} from '../../firebase.js';
@@ -188,9 +187,9 @@ export function RetreatCard() {
   .map(retreat => {
     return(
            
-          <div key={retreat.id} className="">
+          <div key={retreat.id} className="min-w-0">
           
-            <h2 className="text-md font-bold  p-3" >{Object.values(retreat.name).join("").slice(0, 35)}...</h2>
+            <h2 className="mb-2 truncate px-1 font-serif text-lg font-semibold text-stone-900" title={retreat.name}>{retreat.name}</h2>
                <PreviewCard image={retreat.pic1} title={retreat.name} type={retreat.type1} month={retreat.month} year={retreat.year} location={retreat.location} price={retreat.price} link={`/retreatdetails/${retreat.id}`}/>
          
     </div>
@@ -209,71 +208,38 @@ const changePage= ({selected}) => {
 
 
 
+
+  const selectCls =
+    "w-full appearance-none rounded-xl border border-stone-300 bg-white py-3 pl-10 pr-10 text-sm text-stone-900 shadow-sm transition-colors hover:border-stone-400 focus:border-lime-700 focus:outline-none focus:ring-2 focus:ring-lime-700/20";
+  const filterLabelCls = "mb-1.5 block text-left text-xs font-semibold uppercase tracking-widest text-stone-500";
+  const filtersActive = selectedType !== "" || selectedLocation !== "" || selectedPrice !== 0.0;
+  const clearFilters = () => {
+    setSelectedType("");
+    setSelectedLocation("");
+    setSelectedPrice(0.0);
+  };
+
   return (
-    <div >
-            
+    <div className="bg-stone-50 text-stone-800">
 
-      
-          <div 
-        className="bg-white text-black  bg-center py-12 opacity-90" 
-       >
-
-        <div className="container flex sm:grid-cols-1 md:grid-cols-3 justify-left items-left gap-4 mb-8 " id="extraButtons">
-                <Button className="bg-transparent w-60 text-lime-800 hover:bg-lime-800 hover:text-white  border border-lime-800 border-2 rounded-md " onClick={()=>setSelectedType("Mens Retreat")}>
-                 Men's retreats
-                </Button>
-                <Button className="bg-transparent w-60 text-lime-800 hover:bg-lime-800 hover:text-white  border border-lime-800 border-2 rounded-md" onClick={()=>setSelectedType("Sound Healing")}>
-                 Sound Healing
-                </Button>
-                <Button className="bg-transparent w-60 text-lime-800 hover:bg-lime-800 hover:text-white  border border-lime-800 border-2 rounded-md" onClick={()=>setSelectedType("Fasting Retreat")}>
-                 Fasting retreats
-                </Button>
-                <Button className="bg-transparent w-60 text-lime-800 hover:bg-lime-800 hover:text-white  border border-lime-800 border-2 rounded-md" onClick={()=>setSelectedType("Vegan Retreats")}>
-                 Vegan retreats
-                </Button>
-                <Button className="bg-transparent w-60 text-lime-800 hover:bg-lime-800 hover:text-white  border border-lime-800 border-2 rounded-md" onClick={()=>setSelectedType("Corporate Retreats")}>
-                 Corporate retreats
-                </Button>
-                <Button className="bg-transparent w-60 text-lime-800 hover:bg-lime-800 hover:text-white  border border-lime-800 border-2 rounded-md" onClick={()=>setSelectedType("Eco Retreats")}>
-                 Eco Retreats
-                </Button>
-
-              </div>
-               <div className="container flex sm:grid-cols-2 md:grid-cols-3 justify-left items-left gap-4 mb-8 " id="extraButtons" >
-                <Button className="bg-transparent w-60 text-lime-800 hover:bg-lime-800 hover:text-white  border border-lime-800 border-2 rounded-md "  onClick={()=>setSelectedLocation("United States of America")}>
-                 USA
-                </Button>
-                <Button className="bg-transparent w-60 text-lime-800 hover:bg-lime-800 hover:text-white  border border-lime-800 border-2 rounded-md" onClick={()=>setSelectedLocation("Nepal")}>
-                 Nepal
-                </Button>
-                <Button className="bg-transparent w-60 text-lime-800 hover:bg-lime-800 hover:text-white  border border-lime-800 border-2 rounded-md" onClick={()=>setSelectedLocation("Indonesia")}>
-                 Bali
-                </Button>
-                <Button className="bg-transparent w-60 text-lime-800 hover:bg-lime-800 hover:text-white  border border-lime-800 border-2 rounded-md" onClick={()=>setSelectedLocation("Italy")}>
-                 Italy
-                </Button>
-                <Button className="bg-transparent w-60 text-lime-800 hover:bg-lime-800 hover:text-white  border border-lime-800 border-2 rounded-md " onClick={()=>setSelectedLocation("Morocco")}>
-                 Morocco
-                </Button>
-                <Button className="bg-transparent w-60 text-lime-800 hover:bg-lime-800 hover:text-white  border border-lime-800 border-2 rounded-md" onClick={()=>setSelectedLocation("Spain")}>
-                 Spain
-                </Button>
-
-              </div>
-
-      <div className="">
-        <div className="max-w-3xl mx-auto text-center justify-center align-center">
-         
-                
-          <h2 className="text-2xl md:text-3xl position-relative font-serif font-semibold mb-4 text-center  text-black font-serif tracking-widest">
-            <center>Search for your perfect retreat!</center>
+      {/* ------------------------------- Search ------------------------------- */}
+      <section className="px-4 pb-6 pt-14 sm:px-6">
+        <div className="mx-auto max-w-4xl text-center">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-lime-700">Find your retreat</p>
+          <h2 className="font-serif text-3xl font-semibold tracking-wide text-stone-900 md:text-4xl">
+            Search for your perfect retreat!
           </h2>
-               {/** 
-             <center><input type="text" placeholder="Search by Name" className="p-2 m-2 w-60 border-2 text-center rounded" onChange={(e)=>searchByName(e.target.value)}/></center> **/}
-          <div className="flex flex-col sm:flex-row gap-3 max-w-xl mx-auto ">
-           
-            <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto ">
-             <select className="bg-white text-center text-black rounded border-2 w-60" onChange={(e)=>setSelectedType(e.target.value)} value={selectedType}>
+          <p className="mx-auto mt-3 max-w-xl text-stone-600">
+            Filter by the kind of retreat, where in the world, and your budget.
+          </p>
+
+          <div className="mt-8 rounded-2xl border border-stone-200 bg-white p-5 shadow-lg sm:p-6">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className={filterLabelCls} htmlFor="retreat-type">Type</label>
+                <div className="relative">
+                  <Tag className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-lime-700" aria-hidden="true" />
+                  <select id="retreat-type" className={selectCls} onChange={(e)=>setSelectedType(e.target.value)} value={selectedType}>
     <option value="">Select Type</option>
     <option value="Adventure">Adventure</option>
     <option value="Art">Art</option>
@@ -303,10 +269,16 @@ const changePage= ({selected}) => {
     <option value="Yoga">Yoga</option>
     <option value="Womens Retreat">Women's Retreat</option>
     <option value="Writing">Writing</option>
-    </select>
-           </div>
-           <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto ">
-  <select className="bg-white text-center rounded border-2 text-black w-60" onChange={(e)=>setSelectedLocation(e.target.value)} value={selectedLocation}>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+                </div>
+              </div>
+
+              <div>
+                <label className={filterLabelCls} htmlFor="retreat-location">Location</label>
+                <div className="relative">
+                  <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-lime-700" aria-hidden="true" />
+                  <select id="retreat-location" className={selectCls} onChange={(e)=>setSelectedLocation(e.target.value)} value={selectedLocation}>
         <option value="">Select Location</option>
     <option value="Afghanistan">Afghanistan</option>
     <option value="Albania">Albania</option>
@@ -502,59 +474,66 @@ const changePage= ({selected}) => {
     <option value="Yemen">Yemen</option>
     <option value="Zambia">Zambia</option>
     <option value="Zimbabwe">Zimbabwe</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+                </div>
+              </div>
 
-    </select>
-    </div>
-    <div className="lg:grid-cols-3 flex-col sm:flex-row gap-3 max-w-md lg:flex-row ">
-    <select className="bg-white text-center rounded border-2 text-black w-60" onChange={searchPrice} value={selectedPrice}>
+              <div>
+                <label className={filterLabelCls} htmlFor="retreat-price">Price</label>
+                <div className="relative">
+                  <DollarSign className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-lime-700" aria-hidden="true" />
+                  <select id="retreat-price" className={selectCls} onChange={searchPrice} value={selectedPrice}>
     <option value="0">Select Price</option>
     <option value="1000">Less than $1000</option>
     <option value="2000">Less than $2000</option>
     <option value="5000">Less than $5000</option>
     <option value="10000">Less than $10000</option>
     <option value="Unlimited">Unlimited</option>
-   
-    </select>
-    </div>
-     
-          <div>
-   {/** 
-    <LocalizationProvider dateAdapter={AdapterDayjs}>
-      <DatePicker value={value} onChange={(e)=>valueSelected(e)}/>
-    </LocalizationProvider>
-  **/}
-    </div>
-          
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+                </div>
+              </div>
+            </div>
+
+            {filtersActive && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-lime-700 hover:text-lime-800 hover:underline"
+              >
+                <X className="h-4 w-4" aria-hidden="true" /> Clear filters
+              </button>
+            )}
           </div>
         </div>
-      </div>
-          
-    </div>
-    
-     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 p-8 bg-white text-black text-underline " >
-       {displayRetreats}
-       
-    </div>                                           
-                                    <div className="flex justify-center items-center gap-4 pt-8 mb-8">
-                                                    <ReactPaginate
-                                                         
-                                                          previousLabel={"Previous"}
-                                                          
-                                                           nextLabel={"Next"}
-                                                          pageCount={pageCount}
-                                                          onPageChange={changePage}
-                                                          containerClassName={"paginationBttns"}
-                                                       previousLinkClassName={"previousBttn"}
-                                                     
+      </section>
 
-                                                          />
-                                                         </div>
-            
-         </div>   
-         
-    
-  
+      {/* ------------------------------- Results ------------------------------ */}
+      <section className="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
+        {listOfRetreats.length > 0 && (
+          <p className="mb-5 text-sm text-stone-500">
+            {listOfRetreats.length} {listOfRetreats.length === 1 ? "retreat" : "retreats"}
+          </p>
+        )}
+        <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          {displayRetreats}
+        </div>
+      </section>
+
+      <div className="flex items-center justify-center gap-4 pb-12 pt-10">
+        <ReactPaginate
+          previousLabel={"Previous"}
+          nextLabel={"Next"}
+          pageCount={pageCount}
+          onPageChange={changePage}
+          containerClassName={"paginationBttns"}
+          previousLinkClassName={"previousBttn"}
+        />
+      </div>
+    </div>
   );
+
 
 }
 function execute(arg0: any) {
@@ -564,4 +543,3 @@ function execute(arg0: any) {
 function documentMatches(arg0: string) {
   throw new Error("Function not implemented.");
 }
-

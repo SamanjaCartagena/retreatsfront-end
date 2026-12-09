@@ -31,6 +31,7 @@ import Hosts from "./components/hosts/Hosts";
 import Events from "./components/events/Events";
 import Sanctuaries from "./components/sanctuaries/Sanctuaries";
 import Mentor  from "./components/courses/Courses";
+import Spas from "./components/sanctuaries/Spas";
 import ListACourse from "./components/courses/ListACourse";
 import RetreatCentersForSale from "./components/sanctuaries/RetreatCentersForSale";
 const queryClient = new QueryClient();
@@ -47,6 +48,7 @@ const App = () => (
           <Route path="/retreatcenters" element={<RetreatCenters/>}/>
           <Route path="/retreatcenterdetails/:id" element={<RetreatCenterDetails/>}/>
           <Route path="/guests" element={<Guests/>}/>
+          <Route path="/spas" element={<Spas/>}/>
           {/***Host Account */}
           <Route path="/host" element={<Host/>}/>
           <Route path="/hosts" element={<Hosts/>}/>
