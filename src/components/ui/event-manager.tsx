@@ -362,11 +362,20 @@ export function EventManager({
   }
 
   return (
-    <div className={cn("flex flex-col gap-4", className)}>
+    <section className={cn("w-full bg-stone-50 px-4 py-14 text-stone-800 sm:px-6", className)}>
+      <div className="mx-auto flex max-w-6xl flex-col gap-4">
+      <div className="mb-4 text-center">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-lime-700">Calendar</p>
+        <h2 className="font-serif text-3xl font-semibold text-stone-900 md:text-4xl">Upcoming Events</h2>
+        <p className="mx-auto mt-3 max-w-xl text-stone-600">
+          Retreats, live events, online events and courses, all in one place.
+        </p>
+      </div>
+
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <h2 className="text-xl font-semibold sm:text-2xl">
+          <h3 className="font-serif text-xl font-semibold text-stone-900 sm:text-2xl">
             {view === "month" &&
               currentDate.toLocaleDateString("en-US", {
                 month: "long",
@@ -385,7 +394,7 @@ export function EventManager({
                 year: "numeric",
               })}
             {view === "list" && "All Events"}
-          </h2>
+          </h3>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon" onClick={() => navigateDate("prev")} className="h-8 w-8">
               <ChevronLeft className="h-4 w-4" />
@@ -436,12 +445,12 @@ export function EventManager({
           </div>
 
           {/* Desktop: Button group */}
-          <div className="hidden sm:flex items-center gap-1 rounded-lg border bg-background p-1">
+          <div className="hidden sm:flex items-center gap-1 rounded-xl border border-stone-200 bg-white p-1 shadow-sm">
             <Button
               variant={view === "month" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => setView("month")}
-              className="h-8"
+              className={cn("h-8", view === "month" && "bg-lime-700 text-white hover:bg-lime-800 hover:text-white")}
             >
               <Calendar className="h-4 w-4" />
               <span className="ml-1">Month</span>
@@ -450,7 +459,7 @@ export function EventManager({
               variant={view === "week" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => setView("week")}
-              className="h-8"
+              className={cn("h-8", view === "week" && "bg-lime-700 text-white hover:bg-lime-800 hover:text-white")}
             >
               <Grid3x3 className="h-4 w-4" />
               <span className="ml-1">Week</span>
@@ -459,7 +468,7 @@ export function EventManager({
               variant={view === "day" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => setView("day")}
-              className="h-8"
+              className={cn("h-8", view === "day" && "bg-lime-700 text-white hover:bg-lime-800 hover:text-white")}
             >
               <Clock className="h-4 w-4" />
               <span className="ml-1">Day</span>
@@ -468,7 +477,7 @@ export function EventManager({
               variant={view === "list" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => setView("list")}
-              className="h-8"
+              className={cn("h-8", view === "list" && "bg-lime-700 text-white hover:bg-lime-800 hover:text-white")}
             >
               <List className="h-4 w-4" />
               <span className="ml-1">List</span>
@@ -481,7 +490,7 @@ export function EventManager({
               setIsCreating(true)
               setIsDialogOpen(true)
             }}
-            className="w-full sm:w-auto"
+            className="w-full bg-lime-700 text-white hover:bg-lime-800 sm:w-auto"
           >
             <Plus className="mr-2 h-4 w-4" />
             New Event
@@ -498,7 +507,7 @@ export function EventManager({
             placeholder="Search events..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            className="h-11 rounded-xl border-stone-300 bg-white pl-9 shadow-sm"
           />
           {searchQuery && (
             <Button
@@ -838,7 +847,7 @@ export function EventManager({
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{isCreating ? "Create Event" : "Event Details"}</DialogTitle>
+            <DialogTitle className="font-serif text-2xl text-stone-900">{isCreating ? "Create Event" : "Event Details"}</DialogTitle>
             <DialogDescription>
               {isCreating ? "Add a new event to your calendar" : "View and edit event details"}
             </DialogDescription>
@@ -1030,14 +1039,15 @@ export function EventManager({
             >
               Cancel
             </Button>
-            <Button onClick={isCreating ? handleCreateEvent : handleUpdateEvent} disabled={isSaving}>
+            <Button onClick={isCreating ? handleCreateEvent : handleUpdateEvent} disabled={isSaving} className="bg-lime-700 text-white hover:bg-lime-800">
               {isCreating ? (isSaving ? "Saving..." : "Create") : "Save"}
             </Button>
           </DialogFooter>
 }
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </section>
   )
 }
 
@@ -1275,8 +1285,8 @@ function MonthView({
   }
 
   return (
-    <Card className="overflow-hidden">
-      <div className="grid grid-cols-7 border-b">
+    <Card className="overflow-hidden rounded-2xl border-stone-200 bg-white shadow-sm">
+      <div className="grid grid-cols-7 border-b bg-stone-100 uppercase tracking-wide text-stone-600">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
           <div key={day} className="border-r p-2 text-center text-xs font-medium last:border-r-0 sm:text-sm">
             <span className="hidden sm:inline">{day}</span>
@@ -1295,8 +1305,8 @@ function MonthView({
               key={index}
               className={cn(
                 "min-h-20 border-b border-r p-1 transition-colors last:border-r-0 sm:min-h-24 sm:p-2",
-                !isCurrentMonth && "bg-muted/30",
-                "hover:bg-accent/50",
+                !isCurrentMonth && "bg-stone-50 text-stone-400",
+                "hover:bg-lime-50",
               )}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => onDrop(day)}
@@ -1304,7 +1314,7 @@ function MonthView({
               <div
                 className={cn(
                   "mb-1 flex h-5 w-5 items-center justify-center rounded-full text-xs sm:h-6 sm:w-6 sm:text-sm",
-                  isToday && "bg-primary text-primary-foreground font-semibold",
+                  isToday && "bg-lime-700 text-white font-semibold",
                 )}
               >
                 {day.getDate()}
@@ -1376,8 +1386,8 @@ function WeekView({
   }
 
   return (
-    <Card className="overflow-auto">
-      <div className="grid grid-cols-8 border-b">
+    <Card className="max-h-[36rem] overflow-auto rounded-2xl border-stone-200 bg-white shadow-sm">
+      <div className="sticky top-0 z-10 grid min-w-[720px] grid-cols-8 border-b bg-stone-100 text-stone-600">
         <div className="border-r p-2 text-center text-xs font-medium sm:text-sm">Time</div>
         {weekDays.map((day) => (
           <div
@@ -1392,7 +1402,7 @@ function WeekView({
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-8">
+      <div className="grid min-w-[720px] grid-cols-8">
         {hours.map((hour) => (
           <Fragment key={hour}>
             <div
@@ -1405,7 +1415,7 @@ function WeekView({
               return (
                 <div
                   key={`${day.toISOString()}-${hour}`}
-                  className="min-h-12 border-b border-r p-0.5 transition-colors hover:bg-accent/50 last:border-r-0 sm:min-h-16 sm:p-1"
+                  className="min-h-12 border-b border-r p-0.5 transition-colors hover:bg-lime-50 last:border-r-0 sm:min-h-16 sm:p-1"
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={() => onDrop(day, hour)}
                 >
@@ -1466,7 +1476,7 @@ function DayView({
   }
 
   return (
-    <Card className="overflow-auto">
+    <Card className="max-h-[36rem] overflow-auto rounded-2xl border-stone-200 bg-white shadow-sm">
       <div className="space-y-0">
         {hours.map((hour) => {
           const hourEvents = getEventsForHour(hour)
@@ -1480,7 +1490,7 @@ function DayView({
               <div className="w-14 flex-shrink-0 border-r p-2 text-xs text-muted-foreground sm:w-20 sm:p-3 sm:text-sm">
                 {hour.toString().padStart(2, "0")}:00
               </div>
-              <div className="min-h-16 flex-1 p-1 transition-colors hover:bg-accent/50 sm:min-h-20 sm:p-2">
+              <div className="min-h-16 flex-1 p-1 transition-colors hover:bg-lime-50 sm:min-h-20 sm:p-2">
                 <div className="space-y-2">
                   {hourEvents.map((event) => (
                     <EventCard
@@ -1533,11 +1543,11 @@ function ListView({
   )
 
   return (
-    <Card className="p-3 sm:p-4">
+    <Card className="rounded-2xl border-stone-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="space-y-6">
         {Object.entries(groupedEvents).map(([date, dateEvents]) => (
           <div key={date} className="space-y-3">
-            <h3 className="text-xs font-semibold text-muted-foreground sm:text-sm">{date}</h3>
+            <h3 className="font-serif text-sm font-semibold text-stone-700 sm:text-base">{date}</h3>
             <div className="space-y-2">
               {dateEvents.map((event) => {
                 const colorClasses = getColorClasses(event.color)
@@ -1545,14 +1555,14 @@ function ListView({
                   <div
                     key={event.id}
                     onClick={() => onEventClick(event)}
-                    className="group cursor-pointer rounded-lg border bg-card p-3 transition-all hover:shadow-md hover:scale-[1.01] animate-in fade-in slide-in-from-bottom-2 duration-300 sm:p-4"
+                    className="group cursor-pointer rounded-xl border border-stone-200 bg-white p-3 transition-all hover:shadow-md hover:scale-[1.01] animate-in fade-in slide-in-from-bottom-2 duration-300 sm:p-4"
                   >
                     <div className="flex items-start gap-2 sm:gap-3">
                       <div className={cn("mt-1 h-2.5 w-2.5 rounded-full sm:h-3 sm:w-3", colorClasses.bg)} />
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                           <div className="min-w-0">
-                            <h4 className="font-semibold text-sm group-hover:text-primary transition-colors sm:text-base truncate">
+                            <h4 className="font-semibold text-sm group-hover:text-lime-700 transition-colors sm:text-base truncate">
                               {event.title}
                             </h4>
                             {event.description && (

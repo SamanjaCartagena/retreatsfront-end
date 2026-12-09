@@ -24,7 +24,6 @@ const Index = () => {
        
           
         <RetreatCard />
-        <h1 className="text-3xl font-bold text-center mt-8 mb-4">Upcoming Events</h1>
         <Separator className="my-4" />
         
         <EventManagerDemo />
