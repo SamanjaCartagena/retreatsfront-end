@@ -14,6 +14,21 @@ import ImageSlider from '../ImageSlider.js';
 import {v4} from 'uuid';
 import { Card } from '../ui/card.js';
 
+// ---------------------------------------------------------------------------
+// Shared styles (same look as the guide profile page)
+// ---------------------------------------------------------------------------
+const fieldClass =
+  "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-lime-700 focus:outline-none focus:ring-2 focus:ring-lime-700/30";
+const labelClass = "mb-1 block text-left text-sm font-medium text-stone-700";
+const fileClass =
+  "block w-full text-sm text-stone-600 file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-lime-700 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-lime-800";
+const primaryButton =
+  "rounded-full bg-lime-700 px-6 font-semibold text-white hover:bg-lime-800";
+const quietButton =
+  "rounded-full border border-lime-700 bg-transparent px-6 font-semibold text-lime-800 hover:bg-lime-700 hover:text-white";
+const actionLink =
+  "inline-flex items-center justify-center rounded-full bg-lime-700 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-lime-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-700 focus-visible:ring-offset-2";
+
 
 export default function Profile() {
   const params = useParams();
@@ -24,7 +39,7 @@ export default function Profile() {
   const [onlyUser, setOnlyUser] = useState(false);
   const [firstName,setFirstName]=useState('');
   const [lastName,setLastName]=useState('');
-  const [email,setEmail]=useState('');  
+  const [email,setEmail]=useState('');
   const [imageUpload, setImageUpload] = useState(null);
   const [imageList, setImageList] = useState([]);
   const [url,setUrl] = useState("")
@@ -36,7 +51,7 @@ export default function Profile() {
   const [faceLink, setFaceLink]= useState("")
   const [instagramLink, setInstagramLink] = useState("")
   const [instaLink, setInstaLink] = useState("")
- 
+
   const [twitLink, setTwitLink] = useState("")
   const [openSomething, setOpenSomething] = useState(false)
   const [pinterestLink, setPinterestLink] = useState("")
@@ -61,12 +76,12 @@ export default function Profile() {
     const imageListRef = ref(storage, `/images/${userId}/`);
     const profileRef = ref(storage, `/profilePic/${userId}/`);
     const deleteImageRef = ref(storage, `/images/${userId}/`);
-   
+
     const saveChanges =()=>{
       const docRef = doc(db, "hosts", documentId);
       updateDoc(docRef, { hostFirstName: firstName,
         hostLastName: lastName,
-        hostEmail: email, 
+        hostEmail: email,
         hostUsername: hostUserName,
         hostIntroduction: hostIntroduction,
         hostPhone: phone,
@@ -84,7 +99,7 @@ export default function Profile() {
         }
 
    const profile=()=>{
-    
+
     const profilePicRef = ref(storage, `/profilePic/${userId}/profile.jpg`);
     uploadBytes(profilePicRef, imageUpload).then((snapshot)=>{
       const docRef = doc(db, "hosts", documentId);
@@ -94,14 +109,14 @@ export default function Profile() {
 
           updateDoc(docRef, {
              hostProfilePicUrl: avatarUrl,
-            
+
                    });
       }
       );
-      
+
     });
    }
-   
+
  const deleteImage=(url)=>{
    console.log("Are you sure you want to delete this image?"+url);
     const imageRef = ref(storage, url);
@@ -113,13 +128,13 @@ export default function Profile() {
  }
 
 
- 
+
   const uploadImage=()=>{
     // Create a root reference
     console.log("Upload Image");
     if(imageUpload == null) return;
-    
-    
+
+
     const imageRef = ref(storage, `/images/${userId}/${imageUpload.name+v4()}`);
     uploadBytes(imageRef, imageUpload).then((snapshot)=>{
       getDownloadURL(snapshot.ref).then((url)=>{
@@ -180,7 +195,7 @@ export default function Profile() {
         setAvatarUrl(url);
       }
       );
-    
+
         listAll(imageListRef).then((res)=>{
       res.items.forEach((item)=>{
         getDownloadURL(item).then((url)=>{
@@ -198,7 +213,7 @@ onAuthStateChanged(auth, async (user) => {
     if (userId === user.uid) {
     setOnlyUser(true);
 
-    } 
+    }
     else if(user.uid=="YWdPgFJPDHNzTlqZbhqupE4D9j62"){
       setOnlyUser(true)
     }
@@ -207,217 +222,266 @@ onAuthStateChanged(auth, async (user) => {
     }
     console.log(allRetreats)
   } else {
-    console.log('No user is signed in');  
+    console.log('No user is signed in');
   }
 })
   },[userId])
+
+  // -------------------------------------------------------------------------
+  // Everything above this line is unchanged. Only the markup below is new.
+  // -------------------------------------------------------------------------
+  const fullName = [firstName, lastName].filter(Boolean).join(" ");
+  const retreatTypes = [type1, type2, type3, type4, type5, type6, type7, type8, type9].filter(Boolean);
+
+  // The nine checkboxes in the editor: current value, setter, and the value saved when ticked
+  const typeChoices: [string, (value: string) => void, string][] = [
+    [type1, setType1, 'Meditation'],
+    [type2, setType2, 'Vegan'],
+    [type3, setType3, 'Sound Healing'],
+    [type4, setType4, 'Corporate Retreat'],
+    [type5, setType5, 'Workout Retreat'],
+    [type6, setType6, 'Hiking'],
+    [type7, setType7, 'Yoga'],
+    [type8, setType8, 'Recreation'],
+    [type9, setType9, 'Others'],
+  ];
+
   return (
-                     <div className="max-w-full pt-40 mx-auto p-4 grid place-items-center" style={{ backgroundColor:'lightGray', color:'black'}}>
-      
-          {onlyUser && ( 
-          <h1 className="text-2xl flex font-bold mb-4">Hi {firstName}, Would you like to list your retreat?</h1>
+    <div className="min-h-screen w-full bg-stone-100 pb-20 pt-40 text-stone-900">
+      <div className="container">
+
+        {/* Profile header */}
+        <header className="grid gap-10 md:grid-cols-[auto_1fr] md:items-center">
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={fullName ? `Portrait of ${fullName}` : "Host portrait"}
+              className="mx-auto h-56 w-56 rounded-full object-cover shadow-lg ring-4 ring-white"
+            />
+          ) : (
+            <div className="mx-auto flex h-56 w-56 items-center justify-center rounded-full bg-lime-900/10 font-serif text-7xl text-lime-900/40 ring-4 ring-white">
+              {(firstName || "?").charAt(0)}
+            </div>
           )}
-          <div className="flexbox gap-4">
-           <img src={avatarUrl} alt="Avatar" className="w-60 h-60 mt-2 rounded-full mb-4 justify-center items-center mx-auto object-cover"/>
-            {onlyUser && (
-              <div>
-          <input type="file" id="profile-pic" className='bg-lime-700 w-60 cursor-pointer text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
-          <br/><br/>
-          <Button onClick={profile} className='bg-lime-700  w-60 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Profile Picture</Button>
-          </div>
+
+          <div className="text-center md:text-left">
+            <h1 className="font-serif text-4xl font-semibold text-lime-900 sm:text-5xl">
+              {fullName}
+            </h1>
+            {hostUserName && (
+              <p className="mt-2 text-sm text-stone-500">Username: {hostUserName}</p>
             )}
-          <br/>
-     
+
+            {retreatTypes.length > 0 && (
+              <ul className="mt-4 flex flex-wrap justify-center gap-2 md:justify-start">
+                {retreatTypes.map((type, index) => (
+                  <li
+                    key={index}
+                    className="rounded-full bg-lime-700/10 px-4 py-1 text-sm font-medium text-lime-900"
+                  >
+                    {type}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {hostIntroduction && (
+              <p className="mx-auto mt-6 max-w-prose whitespace-pre-line text-lg leading-relaxed text-stone-700 md:mx-0">
+                {hostIntroduction}
+              </p>
+            )}
           </div>
-           <Modal isOpen={openEditor} onClose={()=>setOpenEditor(false)}>
-          <div style={{width:'100%', height:'700px', overflowY:'scroll'}} className="justify-center mt-20 items-center text-center p-4 bold text-sm">
-              <h1 className="text-2xl font-bold mb-4">Edit Your Profile</h1>
-             <input type="text" placeholder="First Name" value={firstName} onChange={(e)=>setFirstName(e.target.value)} className="mb-2 p-2 border border-gray-300 rounded w-full"/>
-             <input type="text" placeholder="Last Name" value={lastName} onChange={(e)=>setLastName(e.target.value)} className="mb-2 p-2 border border-gray-300 rounded w-full"/>
-             <input type="text" placeholder="Phone Number" value={phone} onChange={(e)=>setPhone(e.target.value)} className="mb-2 p-2 border border-gray-300 rounded w-full"/>
-             <input type="email" placeholder="Email" value={email} onChange={(e)=>setEmail(e.target.value)} className="mb-2 p-2 border border-gray-300 rounded w-full"/>
-             <input type="text" placeholder="Username" value={hostUserName} onChange={(e)=>setHostUserName(e.target.value)} className="mb-2 p-2 border border-gray-300 rounded w-full"/>
-             <textarea placeholder="Host Introduction" value={hostIntroduction} onChange={(e)=>setHostIntroduction(e.target.value)} className="mb-2 p-2 border border-gray-300 rounded w-full"/>
-              <textarea placeholder="Retreat Details" value={retreatDetails} onChange={(e)=>setRetreatDetails(e.target.value)} className="mb-2 p-2 border border-gray-300 rounded w-full"/>
-              
-              <h1 className="text-xl font-bold mb-2">Retreat Types (Check all that apply)</h1>
-              <div className="flex m-2 border-2 border-solid border-gray-300 rounded p-4">
-              <input type="checkbox" checked={!!type1} onChange={(e)=>setType1(e.target.checked ? 'Meditation' : '')} />
-              <label>&nbsp;Meditation</label><br/>
-              </div>
-                            <div className="flex m-2 border-2 border-solid border-gray-300 rounded p-4">
+        </header>
 
-              <input type="checkbox" checked={!!type2} onChange={(e)=>setType2(e.target.checked ? 'Vegan' : '')} />
-              <label>&nbsp;Vegan</label><br/>
-              </div>
-              <div className="flex m-2 border-2 border-solid border-gray-300 rounded p-4">
-              <input type="checkbox" checked={!!type3} onChange={(e)=>setType3(e.target.checked ? 'Sound Healing' : '')} />
-              <label>&nbsp;Sound Healing</label><br/>
-              </div>
-              <div className="flex m-2 border-2 border-solid border-gray-300 rounded p-4">
-              <input type="checkbox" checked={!!type4} onChange={(e)=> setType4(e.target.checked ? 'Corporate Retreat' : '')} />
-              <label>&nbsp;Corporate Retreat</label><br/>
-              </div>
-              <div className="flex m-2 border-2 border-solid border-gray-300 rounded p-4">
-              <input type="checkbox" checked={!!type5} onChange={(e)=>setType5(e.target.checked ? 'Workout Retreat' : '')} />
-              <label>&nbsp;Workout Retreat</label><br/>
-              </div>
-              <div className="flex m-2 border-2 border-solid border-gray-300 rounded p-4">
-              <input type="checkbox" checked={!!type6} onChange={(e)=>setType6(e.target.checked ? 'Hiking' : '')} />
-              <label>&nbsp;Hiking</label><br/>
-              </div>
-              <div className="flex m-2 border-2 border-solid border-gray-300 rounded p-4">
-              <input type="checkbox" checked={!!type7} onChange={(e)=>setType7(e.target.checked ? 'Yoga' : '')} />
-              <label>&nbsp;Yoga</label><br/>
-              </div>
-              <div className="flex m-2 border-2 border-solid border-gray-300 rounded p-4">
-              <input type="checkbox" checked={!!type8} onChange={(e)=>setType8(e.target.checked ? 'Recreation' : '')} />
-              <label>&nbsp;Recreation</label><br/>
-              </div>
-              <div className="flex m-2 border-2 border-solid border-gray-300 rounded p-4">
-              <input type="checkbox" checked={!!type9} onChange={(e)=>setType9(e.target.checked ? 'Others' : '')} />
-              <label>&nbsp;Others</label><br/>
-              </div>
-              <button onClick={saveChanges} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Save Changes</button>
+        {/* Retreat details */}
+        {retreatDetails && (
+          <section className="mt-12 rounded-2xl bg-white p-6 shadow-sm sm:p-8">
+            <h2 className="font-serif text-2xl font-semibold text-lime-900">About the retreats</h2>
+            <p className="mt-4 max-w-prose whitespace-pre-line leading-relaxed text-stone-700">
+              {retreatDetails}
+            </p>
+          </section>
+        )}
 
-          
-              
-              
-      
+        {/* Owner tools: only the host (or admin) sees this */}
+        {onlyUser && (
+          <section className="mt-12 rounded-2xl border border-dashed border-lime-700/40 bg-white/70 p-6">
+            <h2 className="font-serif text-xl font-semibold text-lime-900">
+              Hi {firstName}, would you like to list your retreat?
+            </h2>
+            <p className="mt-1 text-sm text-stone-600">Only you can see this section.</p>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link to={`/adminpage/${userId}/listaretreat`} className={actionLink}>List a retreat</Link>
+              <Link to={`/adminpage/${userId}/listacourse`} className={actionLink}>List a course</Link>
+              <Link to={`/adminpage/${userId}/listacourse`} className={actionLink}>Sell a retreat center</Link>
+              <Link to={`/adminpage/${userId}/listacenter`} className={actionLink}>List a retreat center</Link>
+              <Link to={`/retreatcenters`} className={actionLink}>Book a retreat center</Link>
+            </div>
+
+            <div className="mt-8 grid gap-8 border-t border-stone-200 pt-6 md:grid-cols-3">
+              <div>
+                <h3 className="text-sm font-medium text-stone-700">Your contact details</h3>
+                <p className="mt-1 text-xs text-stone-500">Visitors don't see these.</p>
+                <dl className="mt-3 space-y-2 text-sm">
+                  <div>
+                    <dt className="text-stone-500">Email</dt>
+                    <dd className="break-words font-medium">{email || "Not set"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-stone-500">Phone</dt>
+                    <dd className="font-medium">{phone || "Not set"}</dd>
+                  </div>
+                </dl>
+                <Button onClick={()=>setOpenEditor(true)} className={`${quietButton} mt-4`}>
+                  Edit your info
+                </Button>
+              </div>
+
+              <div>
+                <label htmlFor="profile-pic" className={labelClass}>Profile picture</label>
+                <input
+                  type="file"
+                  id="profile-pic"
+                  className={fileClass}
+                  onChange={(event)=>{setImageUpload(event.target.files[0])}}
+                />
+                <Button onClick={profile} className={`${primaryButton} mt-3`}>
+                  Upload profile picture
+                </Button>
+              </div>
+
+              <div>
+                <label htmlFor="pic" className={labelClass}>Add a photo to your gallery</label>
+                <input
+                  type="file"
+                  name="pic"
+                  id="pic"
+                  className={fileClass}
+                  onChange={(event)=>{setImageUpload(event.target.files[0])}}
+                />
+                <Button onClick={uploadImage} className={`${primaryButton} mt-3`}>
+                  Upload photo
+                </Button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Photo gallery */}
+        {imageList.length > 0 && (
+          <section className="mt-16">
+            <h2 className="mb-6 font-serif text-2xl font-semibold text-lime-900">Photos</h2>
+            <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
+              {imageList.map((imageUrl, index) => (
+                <div
+                  key={index}
+                  className="retreat-card relative mb-4 break-inside-avoid overflow-hidden rounded-xl bg-white shadow-sm transition-shadow hover:shadow-lg"
+                >
+                  <img
+                    className="block w-full cursor-pointer"
+                    src={imageUrl}
+                    alt={`Photo ${index + 1} from ${firstName || "this host"}`}
+                    onClick={()=>passImageUrl(index)}
+                  />
+                  {onlyUser && (
+                    <Button
+                      onClick={()=>deleteImage(imageUrl)}
+                      className="absolute right-2 top-2 h-auto rounded-full bg-red-700 px-3 py-1 text-xs font-semibold text-white shadow hover:bg-red-800"
+                    >
+                      Delete
+                    </Button>
+                  )}
                 </div>
-                </Modal>
-      
-    <div className="w-full p-8 h-auto flex justify-center items-center ">
-      
-      <div className="bg-white  px-8  pb-8 mb-4">      
-        <p className="mb-4"><span className="font-bold">First Name:</span> {firstName}</p>
-        <p className="mb-4"><span className="font-bold">Last Name:</span> {lastName}</p>
-        
-        <p className="mb-4"><span className="font-bold">Username:</span> {hostUserName}</p>
-        {onlyUser && <p className="mb-4"><span className="font-bold">Email:</span> {email}</p>}
-        {onlyUser && (<p className="mb-4"><span className="font-bold">Phone:</span> {phone}</p>)}
-        <p className="mb-4"><span className="font-bold">Introduction:</span> {hostIntroduction}</p>
-        <p className="mb-4"><span className="font-bold">Retreat Details:</span> {retreatDetails}</p>
-        <p className="mb-4"><span className="font-bold">Retreat Type 1:</span> {type1}</p>
-        <p className="mb-4"><span className="font-bold">Retreat Type 2:</span> {type2}</p>
-        <p className="mb-4"><span className="font-bold">Retreat Type 3:</span> {type3}</p>  
-        <p className="mb-4"><span className="font-bold">Retreat Type 4:</span> {type4}</p>
-        <p className="mb-4"><span className="font-bold">Retreat Type 5:</span> {type5}</p>  
-        <p className="mb-4"><span className="font-bold">Retreat Type 6:</span> {type6}</p>
-
-        <p className="mb-4"><span className="font-bold">Retreat Type 7:</span> {type7}</p>
-        <p className="mb-4"><span className="font-bold">Retreat Type 8:</span> {type8}</p>
-        <p className="mb-4"><span className="font-bold">Retreat Type 9:</span> {type9}</p>
-
-        <div className="grid  items-center mt-1">
-        
-          {onlyUser && (
-       <Link to={`/adminpage/${userId}/listaretreat`}className="mb-2 mt-2" >
-          <Button className='bg-lime-700 text-white mt-2 font-bold py-2 w-60 px-4 rounded focus:outline-none focus:shadow-outline'>List A Retreat</Button>
-
-        </Link>
+              ))}
+            </div>
+          </section>
         )}
-           {onlyUser && (
-       <Link to={`/adminpage/${userId}/listacourse`}className="mb-2 mt-2" >
-          <Button className='bg-lime-700 text-white mt-2 font-bold py-2 w-60 px-4 rounded focus:outline-none focus:shadow-outline'>List A Course</Button>
 
-        </Link>
-        )}
-        {onlyUser && (
-       <Link to={`/adminpage/${userId}/listacourse`}className="mb-2 mt-2" >
-          <Button className='bg-lime-700 text-white mt-2 font-bold py-2 w-60 px-4 rounded focus:outline-none focus:shadow-outline'>Sell A Retreat Center</Button>
-
-        </Link>
-        )}
-        {onlyUser && (
-        <Link to={`/adminpage/${userId}/listacenter`} className="mb-2 mt-2" >
-          <Button className='bg-lime-700  text-white mt-2 font-bold py-2 w-60 px-4 rounded focus:outline-none focus:shadow-outline'>List A Retreat Center</Button>
-
-        </Link>
-        )}
-        {onlyUser && (
-        <Link to={`/retreatcenters`} className="mb-2 mt-2" >
-          <Button className='bg-lime-700  text-white mt-2 font-bold py-2 w-60 px-4 rounded focus:outline-none focus:shadow-outline'>Book A Retreat Center</Button>
-
-        </Link>
-        )}
-        {onlyUser && (
-          <Button className='bg-lime-700 w-full text-white mt-2 font-bold py-2 px-4 items-center align-middle w-60 rounded focus:outline-none focus:shadow-outline' onClick={()=>setOpenEditor(true)}>Edit Your Info</Button>
-        )}
-        
-        <br/>
-       {onlyUser && (
-        <div>
-         <label for="pic">Upload pics for display </label><br/>
-    <input type="file" className="bg-lime-700 cursor-pointer text-white font-bold py-2 px-4 w-60 rounded focus:outline-none focus:shadow-outline" onChange={(event)=>{setImageUpload(event.target.files[0])}} name="pic" id="pic"/>
-       </div>
-       )}
-       
-       {onlyUser && (
-        <div>
-    <br/>
-         <button onClick={uploadImage} className='bg-lime-700 w-60  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Image</button>
-         </div>
-       )}
-            <div className="grid grid-cols-1 md:grid-cols-2 sm:grid-cols-1 lg:grid-cols-3  gap-2 w-full m-4 mt-6 justify-center align-center items-center justify-items-center" >
-         
-                                               {imageList.length > 0 &&  imageList.map((imageUrl, index) => (
-                      
-                                         <Card className="rounded-xl w-60 bg-transparent overflow-hidden hover:shadow-md transition-all retreat-card cursor-pointer justify-center items-center m-2" key={index} onClick={()=>passImageUrl(index)}>
-                                          <img className="w-85 md:w-50 lg:w-full items-center rounded-lg" src={imageUrl} alt="Retreats Around The World" />
-                                          {onlyUser &&
-                                       <Button className='bg-lime-700 hover:bg-lime-800 m-4' onClick={(e)=>deleteImage(imageUrl)}>Delete</Button>
-                                          }
-               
-                                               </Card>
-             
-                                                    ))}
-         
-                                           
-                                           </div>
-                                           <ImageModal isOpen={openSomething}  >
-                        <ImageSlider slides={imageList} index={imageIndex} closeSlider={()=>setOpenSomething(false)}/>
-
-                                                    </ImageModal>
-
-  
-
-      </div>
-      <br/>
-      <div className='container justify-center'>
-        <h1 className='text-2xl'>Past Retreats</h1>
-        <h1>Coming Soon!</h1>
-
-      </div>
-       
-      <div className='container justify-center'>
-        <h1 className='text-2xl'>Review Past Retreats</h1>
-        <h1>Coming Soon!</h1>
-
+        {/* Not built yet */}
+        <section className="mt-16 grid gap-6 md:grid-cols-2">
+          <div className="rounded-2xl border border-stone-200 bg-white/60 p-6">
+            <h2 className="font-serif text-xl font-semibold text-lime-900">Past retreats</h2>
+            <p className="mt-2 text-stone-600">Coming soon.</p>
+          </div>
+          <div className="rounded-2xl border border-stone-200 bg-white/60 p-6">
+            <h2 className="font-serif text-xl font-semibold text-lime-900">Reviews of past retreats</h2>
+            <p className="mt-2 text-stone-600">Coming soon.</p>
+          </div>
+        </section>
       </div>
 
-      
+      {/* Edit profile */}
+      <Modal isOpen={openEditor} onClose={()=>setOpenEditor(false)}>
+        <div className="mt-20 max-h-[700px] w-full space-y-4 overflow-y-auto rounded-2xl bg-white p-6 text-sm">
+          <h1 className="font-serif text-2xl font-semibold text-lime-900">Edit your profile</h1>
 
-      </div>
-      
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className={labelClass} htmlFor="edit-first-name">First name</label>
+              <input id="edit-first-name" type="text" value={firstName} onChange={(e)=>setFirstName(e.target.value)} className={fieldClass}/>
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="edit-last-name">Last name</label>
+              <input id="edit-last-name" type="text" value={lastName} onChange={(e)=>setLastName(e.target.value)} className={fieldClass}/>
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="edit-phone">Phone number</label>
+              <input id="edit-phone" type="text" value={phone} onChange={(e)=>setPhone(e.target.value)} className={fieldClass}/>
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="edit-email">Email</label>
+              <input id="edit-email" type="email" value={email} onChange={(e)=>setEmail(e.target.value)} className={fieldClass}/>
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelClass} htmlFor="edit-username">Username</label>
+              <input id="edit-username" type="text" value={hostUserName} onChange={(e)=>setHostUserName(e.target.value)} className={fieldClass}/>
+            </div>
+          </div>
 
-  
-      
+          <div>
+            <label className={labelClass} htmlFor="edit-introduction">Introduction</label>
+            <textarea id="edit-introduction" value={hostIntroduction} onChange={(e)=>setHostIntroduction(e.target.value)} className={`${fieldClass} h-28`}/>
+          </div>
 
-      </div>
-      
-     
-     </div>
-          
-        
-        
-        
-      
-    
-    
-   
-  
-    
-    
+          <div>
+            <label className={labelClass} htmlFor="edit-retreat-details">Retreat details</label>
+            <textarea id="edit-retreat-details" value={retreatDetails} onChange={(e)=>setRetreatDetails(e.target.value)} className={`${fieldClass} h-28`}/>
+          </div>
+
+          <fieldset>
+            <legend className={labelClass}>Retreat types (tick all that apply)</legend>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {typeChoices.map(([value, setValue, label]) => (
+                <label
+                  key={label}
+                  className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-left transition-colors ${
+                    value ? "border-lime-700 bg-lime-700/10 text-lime-900" : "border-stone-300 bg-white text-stone-700"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-lime-700"
+                    checked={!!value}
+                    onChange={(e)=>setValue(e.target.checked ? label : '')}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="flex justify-end gap-3 pt-2">
+            <Button onClick={()=>setOpenEditor(false)} className={quietButton}>Cancel</Button>
+            <Button onClick={saveChanges} className={primaryButton}>Save changes</Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Full-screen photo viewer */}
+      <ImageModal isOpen={openSomething}>
+        <ImageSlider slides={imageList} index={imageIndex} closeSlider={()=>setOpenSomething(false)}/>
+      </ImageModal>
+    </div>
   )
 }
