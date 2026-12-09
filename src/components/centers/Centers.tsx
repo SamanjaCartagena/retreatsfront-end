@@ -1,6 +1,6 @@
 
 import { Card, CardContent } from "@/components/ui/card";
-import { List, Star } from "lucide-react";
+import { List, Star, Tag, MapPin, DollarSign, ChevronDown, Search, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { collection, query, getDocs, orderBy, limit, startAfter,  where, and, or, endBefore, limitToLast} from 'firebase/firestore';
 import {db} from '../../firebase.js';
@@ -154,9 +154,9 @@ export default function Centers() {
   .map(retreat => {
     return(
            
-          <div key={retreat.id} >
+          <div key={retreat.id} className="min-w-0">
           
-          <h3 className="font-serif font-medium text-lg p-2 line-clamp-1 underline cursor-pointer">{retreat.retreatCenterName}</h3>
+          <h3 className="mb-2 truncate px-1 font-serif text-lg font-semibold text-stone-900" title={retreat.retreatCenterName}>{retreat.retreatCenterName}</h3>
                       <Link to={`/retreatcenterdetails/${retreat.id}`} >
 
           {retreat.price >0 ?                <PreviewCard image={retreat.pic1} title={Object.values(retreat.retreatCenterName).join("").slice(0, 35)} type={retreat.type} location={retreat.location} price={retreat.price} link={`/retreatdetails/${retreat.id}`} month={retreat.month} year={retreat.year}/>
@@ -208,17 +208,34 @@ const changePage= ({selected}) => {
   setPageNumber(selected)
 
 }
+
+  const selectCls =
+    "w-full appearance-none rounded-xl border border-stone-300 bg-white py-3 pl-10 pr-10 text-sm text-stone-900 shadow-sm transition-colors hover:border-stone-400 focus:border-lime-700 focus:outline-none focus:ring-2 focus:ring-lime-700/20";
+  const filterLabelCls = "mb-1.5 block text-left text-xs font-semibold uppercase tracking-widest text-stone-500";
+  const filtersActive = selectedType !== "" || selectedLocation !== "" || selectedPrice !== 0.0;
+  const clearFilters = () => {
+    setSelectedType("");
+    setSelectedLocation("");
+    setSelectedPrice(0.0);
+  };
+
   return (
-    <div>
-      <div className=" py-16">
-      <div className="container">
-        <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-2xl md:text-3xl font-serif font-semibold mb-4">
+    <div className="bg-stone-50 text-stone-800">
+
+      {/* ------------------------------- Search ------------------------------- */}
+      <section className="px-4 pb-8 pt-4 sm:px-6">
+        <div className="mx-auto max-w-4xl text-center">
+          <h2 className="font-serif text-2xl font-semibold text-stone-900 md:text-3xl">
             Search for the perfect Retreat Center!
           </h2>
-         
-            <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto ">
-             <select className="bg-white p-2 w-60 rounded-md" onChange={(e)=>setSelectedType(e.target.value)} value={selectedType}>
+
+          <div className="mt-6 rounded-2xl border border-stone-200 bg-white p-5 shadow-lg sm:p-6">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className={filterLabelCls} htmlFor="center-type">Type</label>
+                <div className="relative">
+                  <Tag className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-lime-700" aria-hidden="true" />
+                  <select id="center-type" className={selectCls} onChange={(e)=>setSelectedType(e.target.value)} value={selectedType}>
     <option value="">Select Type</option>
     <option value="Meditation Center">Meditation Center</option>
     <option value="muay thai">Muay Thai Dojo</option>
@@ -231,11 +248,16 @@ const changePage= ({selected}) => {
         <option value="coldplunge">Cold Plunge</option>
         <option value="lodge">Hunting Lodge</option>
         <option value="safari">Safari</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+                </div>
+              </div>
 
-   
-    </select>
-           
-    <select className="bg-white p-2 rounded-md w-60" onChange={(e)=>setSelectedLocation(e.target.value)} value={selectedLocation}>
+              <div>
+                <label className={filterLabelCls} htmlFor="center-location">Location</label>
+                <div className="relative">
+                  <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-lime-700" aria-hidden="true" />
+                  <select id="center-location" className={selectCls} onChange={(e)=>setSelectedLocation(e.target.value)} value={selectedLocation}>
         <option value="">Select Location</option>
     <option value="Afghanistan">Afghanistan</option>
     <option value="Albania">Albania</option>
@@ -431,47 +453,69 @@ const changePage= ({selected}) => {
     <option value="Yemen">Yemen</option>
     <option value="Zambia">Zambia</option>
     <option value="Zimbabwe">Zimbabwe</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+                </div>
+              </div>
 
-    </select>
-    <select className="bg-white p-2 w-60 rounded-md" onChange={searchPrice} value={selectedPrice}>
+              <div>
+                <label className={filterLabelCls} htmlFor="center-price">Price</label>
+                <div className="relative">
+                  <DollarSign className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-lime-700" aria-hidden="true" />
+                  <select id="center-price" className={selectCls} onChange={searchPrice} value={selectedPrice}>
     <option value="0">Free</option>
     <option value="100">Less than $100 /night</option>
     <option value="200">Less than $200 /night</option>
     <option value="300">Less than $300 /night</option>
     <option value="500">Less than $500 /night</option>
     <option value="Unlimited">Unlimited</option>
-   
-    </select>
-           
-            <Button className="bg-retreat-sage hover:bg-retreat-forest whitespace-nowrap" onClick={searchTypesOfRetreats}>
-              Submit
-            </Button>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-4">
+              <Button className="bg-lime-700 px-8 text-white shadow-sm transition-colors hover:bg-lime-800" onClick={searchTypesOfRetreats}>
+                <Search className="mr-1.5 h-4 w-4" aria-hidden="true" /> Submit
+              </Button>
+              {filtersActive && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-lime-700 hover:text-lime-800 hover:underline"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" /> Clear filters
+                </button>
+              )}
+            </div>
           </div>
         </div>
+      </section>
+
+      {/* ------------------------------- Results ------------------------------ */}
+      <section className="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
+        {listOfRetreats.length > 0 && (
+          <p className="mb-5 text-sm text-stone-500">
+            {listOfRetreats.length} {listOfRetreats.length === 1 ? "retreat center" : "retreat centers"}
+          </p>
+        )}
+        <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          {displayRetreats}
+        </div>
+      </section>
+
+      <div className="flex items-center justify-center gap-4 pb-4 pt-10">
+        <ReactPaginate
+          previousLabel={"Previous"}
+          nextLabel={"Next"}
+          pageCount={pageCount}
+          onPageChange={changePage}
+          containerClassName={"paginationBttns"}
+          previousLinkClassName={"previousBttn"}
+        />
       </div>
     </div>
-         
-   <Separator />
-   
-     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 p-8" >
-       {displayRetreats}
-       
-    </div>                                             <div className="flex justify-center items-center gap-4 mb-8">
-                                                    <ReactPaginate
-                                                          previousLabel={"Previous"}
-                                                           nextLabel={"Next"}
-                                                          pageCount={pageCount}
-                                                          onPageChange={changePage}
-                                                          containerClassName={"paginationBttns"}
-                                                       previousLinkClassName={"previousBttn"}
-
-                                                          />
-                                                         </div>
-            
-         </div>   
-         
-    
-  
   );
 
 }

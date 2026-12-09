@@ -71,6 +71,15 @@ const RETREAT_TYPES: [string, string][] = [
 
 const noContextMenu = (e: any) => e.preventDefault();
 
+/* Cuts long text down to a short teaser, ending on a whole word. */
+const shortText = (text: any, max = 60) => {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s.,;:–-]+$/, '') + '…';
+};
+
 const fmt = (v: any) => {
   const n = Number(v);
   return v !== '' && v != null && !isNaN(n) ? n.toLocaleString('en-US') : v ?? '';
@@ -1887,7 +1896,7 @@ useEffect(()=>{
                           />
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-medium text-stone-900">{o.label}</span>
-                            {o.sub && <span className="block break-words text-xs text-stone-500 line-clamp-2">{o.sub}</span>}
+                            {o.sub && <span className="block break-words text-xs text-stone-500">{shortText(o.sub)}</span>}
                           </span>
                           <strong className="whitespace-nowrap text-sm text-stone-900">${fmt(o.amount)}</strong>
                         </label>
