@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {auth} from '../../firebase.js';
 import { getAuth, signInWithEmailAndPassword } from "firebase/auth";
 import { query } from 'firebase/firestore';
+import EcoRetreatCenters from './EcoRetreatCenters.js';
 
 export function RetreatCenters() {
   useEffect(()=>{
@@ -54,7 +55,7 @@ export function RetreatCenters() {
     </div>
 
    
-     <Centers/>
+     <EcoRetreatCenters/>
     </div>
   )
   }

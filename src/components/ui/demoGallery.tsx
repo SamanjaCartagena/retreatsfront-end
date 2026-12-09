@@ -36,20 +36,34 @@ const CCGATHER_URL = "https://ccgather.com/?utm_source=21st&utm_medium=component
 export default function Demo(props: Partial<typeof settings>) {
   const s = { ...settings, ...props };
   return (
-    <div className="container flex min-h-[600px]  w-full flex-col items-center justify-center gap-5 bg-transparent p-6">
-      <div className="flex w-full max-w-4xl items-center justify-between px-4 py-2">
-  <h1 className="text-left text-2xl font-bold text-foreground underline">
-    Our Featured Partners
-  </h1>
-  <a
-    href="/partners"
-    className="text-sm font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-  >
-    View All
-  </a>
-</div>
-      <ConstellationGallery items={ITEMS} autoplay={s.autoplay} autoplayInterval={s.autoplayInterval} starSize={s.starSize} drift={s.drift} className="lg:aspect-[20/10] sm:min-h-[600px] w-full max-w-4xl" />
-    
-    </div>
+    <section className="w-full bg-stone-50 px-4 py-14 text-stone-800 sm:px-6">
+      <div className="mx-auto flex max-w-5xl flex-col items-center">
+
+        {/* Heading */}
+        <div className="mb-8 text-center">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-lime-700">Around the world</p>
+          <h2 className="font-serif text-3xl font-semibold text-stone-900 md:text-4xl">Our Partners</h2>
+          <p className="mx-auto mt-3 max-w-xl text-stone-600">
+            The retreat centers, studios and healers we work with. Hover or tap a photo to see where they are.
+          </p>
+        </div>
+
+        <ConstellationGallery
+          items={ITEMS}
+          autoplay={s.autoplay}
+          autoplayInterval={s.autoplayInterval}
+          starSize={s.starSize}
+          drift={s.drift}
+          className="w-full sm:min-h-[600px] lg:aspect-[20/10]"
+        />
+
+        <a
+          href="/partners"
+          className="mt-8 inline-flex items-center justify-center rounded-md border border-lime-700 bg-white px-6 py-2.5 text-sm font-semibold text-lime-700 transition-colors hover:bg-lime-700 hover:text-white"
+        >
+          View all partners
+        </a>
+      </div>
+    </section>
   );
 }

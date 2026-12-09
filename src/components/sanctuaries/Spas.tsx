@@ -199,9 +199,9 @@ export function Spas() {
         {/* -------------------------------- Heading -------------------------------- */}
         <header className="mx-auto max-w-2xl text-center">
           <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-lime-700">Relax close to home</p>
-          <h1 className="font-serif text-4xl leading-tight text-stone-900 sm:text-5xl">Spas near me</h1>
+          <h1 className="font-serif text-4xl leading-tight text-stone-900 sm:text-5xl">Events near me</h1>
           <p className="mt-4 text-stone-600">
-            Find spas, saunas, baths and massage studios around you. Share your location or search any city.
+            Find transformative events near you, from retreats to workshops to classes. Search by city, ZIP code, or your current location.
           </p>
         </header>
 

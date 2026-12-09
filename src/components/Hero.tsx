@@ -31,7 +31,7 @@ const HERO_NAV = [
   { label: 'Sanctuaries', to: '/sanctuaries' },
   { label: 'Shop', href: 'https://zv3wng-ei.myshopify.com/' },
   { label: 'Courses', to: '/mentor' },
-  { label: 'Spas', to: '/spas' },
+  { label: 'Events', to: '/spas' },
   { label: 'Sports', to: '/hiking' },
   {
     label: 'Workout',

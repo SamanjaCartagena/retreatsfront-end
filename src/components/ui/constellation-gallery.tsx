@@ -30,6 +30,15 @@ export interface ConstellationGalleryProps extends Omit<React.HTMLAttributes<HTM
 type Point = { x: number; y: number };
 type Edge = [number, number];
 
+/* Theme colour. Change it here to restyle the whole gallery (frame, photo rings, lines, labels). */
+const THEME = "#4b6f27";
+/* The same colour as "r,g,b", used for the glow and the faint background dots. Keep it in step with THEME. */
+const THEME_RGB = "75,111,39";
+/* A slightly deeper shade for thin lines and small text. */
+const THEME_DEEP = "#3b581f";
+/* Panel background. */
+const PANEL_BG = "#ffffff";
+
 const GATHER_MS = 650;
 const LINE_MS = 420;
 const IDLE_BEFORE_AUTOPLAY_MS = 2400;
@@ -124,6 +133,18 @@ export function ConstellationGallery({
   const [gathered, setGathered] = React.useState<number | null>(null);
   const [reducedMotion, setReducedMotion] = React.useState(false);
   const live = React.useRef({ raf: 0, start: 0, lastInput: -Infinity, lines: new Map<string, SVGLineElement>(), flights: [] as Animation[] });
+
+  // `starSize` is the size on a wide screen; on narrow stages it scales down with the width.
+  const [stageWidth, setStageWidth] = React.useState(0);
+  React.useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setStageWidth(stage.getBoundingClientRect().width));
+    observer.observe(stage);
+    setStageWidth(stage.getBoundingClientRect().width);
+    return () => observer.disconnect();
+  }, []);
+  const size = stageWidth > 0 ? Math.round(Math.min(starSize, Math.max(40, stageWidth * 0.13))) : starSize;
 
   const setRootRef = (node: HTMLDivElement | null) => {
     stageRef.current = node;
@@ -266,9 +287,9 @@ export function ConstellationGallery({
       const captionReserve = index !== null && items[index]?.title ? 72 : 48;
       const freeHeight = rect.height - captionReserve;
       const centerY = (freeHeight / 2 / rect.height) * 100;
-      const ringScale = Math.min(1.25, Math.max(0.8, ((2 * Math.PI * Math.min(rect.width, freeHeight) * 0.34) / Math.max(1, ringMembers.length) / starSize) * 0.85));
-      const radius = Math.min(Math.min(rect.width, freeHeight) * 0.34, freeHeight / 2 - (starSize * ringScale) / 2 - 8);
-      const heroScale = Math.min(freeHeight * 0.5, rect.width * 0.32, (radius - (starSize * ringScale) / 2) * 2 - 12) / starSize;
+      const ringScale = Math.min(1.25, Math.max(0.8, ((2 * Math.PI * Math.min(rect.width, freeHeight) * 0.34) / Math.max(1, ringMembers.length) / size) * 0.85));
+      const radius = Math.min(Math.min(rect.width, freeHeight) * 0.34, freeHeight / 2 - (size * ringScale) / 2 - 8);
+      const heroScale = Math.min(freeHeight * 0.5, rect.width * 0.32, (radius - (size * ringScale) / 2) * 2 - 12) / size;
       for (let i = 0; i < items.length; i++) {
         const wrap = wrapRefs.current[i];
         if (!wrap) continue;
@@ -300,7 +321,7 @@ export function ConstellationGallery({
         }).catch(() => undefined);
       }
     },
-    [items, positions, starSize, reducedMotion],
+    [items, positions, size, reducedMotion],
   );
 
   const gather = React.useCallback(
@@ -329,8 +350,8 @@ export function ConstellationGallery({
       ref={setRootRef}
       data-slot="constellation-gallery"
       data-state={gathered !== null ? "gathered" : activeTags ? "lit" : "idle"}
-      className={cx("relative isolate aspect-[16/10] w-full overflow-hidden rounded-2xl  bg-transparent text-card-foreground", className)}
-      style={style}
+      className={cx("relative isolate aspect-[4/5] w-full overflow-hidden rounded-3xl border text-stone-800 shadow-lg sm:aspect-[16/10]", className)}
+      style={{ borderColor: `${THEME}66`, background: PANEL_BG, ...style }}
       onPointerMove={() => {
         live.current.lastInput = performance.now();
       }}
@@ -341,10 +362,27 @@ export function ConstellationGallery({
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 opacity-60"
-        style={{ background: "radial-gradient(ellipse at 50% 40%, color-mix(in srgb, currentColor 7%, transparent), transparent 70%)" }}
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{ background: `radial-gradient(ellipse at 50% 40%, ${THEME}1f, transparent 70%)` }}
       />
-      <svg ref={svgRef} aria-hidden className="pointer-events-none absolute inset-0 size-full text-foreground/45" />
+      {/* A few faint background dots in the theme colour */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 opacity-70"
+        style={{
+          backgroundImage: [
+            `radial-gradient(1.5px 1.5px at 12% 22%, rgba(${THEME_RGB},0.7) 50%, transparent 51%)`,
+            `radial-gradient(1px 1px at 31% 68%, rgba(${THEME_RGB},0.5) 50%, transparent 51%)`,
+            `radial-gradient(1.5px 1.5px at 47% 14%, rgba(${THEME_RGB},0.6) 50%, transparent 51%)`,
+            `radial-gradient(1px 1px at 63% 81%, rgba(${THEME_RGB},0.5) 50%, transparent 51%)`,
+            `radial-gradient(1.5px 1.5px at 78% 33%, rgba(${THEME_RGB},0.7) 50%, transparent 51%)`,
+            `radial-gradient(1px 1px at 90% 62%, rgba(${THEME_RGB},0.5) 50%, transparent 51%)`,
+            `radial-gradient(1px 1px at 22% 90%, rgba(${THEME_RGB},0.4) 50%, transparent 51%)`,
+            `radial-gradient(1px 1px at 70% 8%, rgba(${THEME_RGB},0.4) 50%, transparent 51%)`,
+          ].join(", "),
+        }}
+      />
+      <svg ref={svgRef} aria-hidden className="pointer-events-none absolute inset-0 size-full" style={{ color: THEME_DEEP, opacity: 0.8 }} />
 
       {items.map((item, index) => {
         const p = positions[index]!;
@@ -358,7 +396,7 @@ export function ConstellationGallery({
               wrapRefs.current[index] = node;
             }}
             className="absolute"
-            style={{ left: `${p.x}%`, top: `${p.y}%`, width: starSize, height: starSize, marginLeft: -starSize / 2, marginTop: -starSize / 2, zIndex: isHero ? 30 : isMember && memberSet ? 20 : 10 }}
+            style={{ left: `${p.x}%`, top: `${p.y}%`, width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, zIndex: isHero ? 30 : isMember && memberSet ? 20 : 10 }}
           >
             <button
               ref={(node) => {
@@ -380,14 +418,18 @@ export function ConstellationGallery({
               onBlur={() => setHovered((h) => (h === index ? null : h))}
               onClick={() => gather(isHero ? null : index)}
               className={cx(
-                "block size-full overflow-hidden rounded-full border border-border bg-muted shadow-md transition-[opacity,scale,box-shadow] duration-500",
-                "focus-visible:[outline:2px_solid_transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+                "block size-full overflow-hidden rounded-full border-2 bg-stone-200 shadow-md transition-[opacity,scale,box-shadow] duration-500",
+                "focus-visible:[outline:2px_solid_transparent] focus-visible:ring-2 focus-visible:ring-[#4b6f27] focus-visible:ring-offset-2 focus-visible:ring-offset-white",
                 memberSet && !isMember && "opacity-25",
-                memberSet && isMember && !isHero && "scale-110 shadow-[0_0_24px_-4px_currentColor]",
+                memberSet && isMember && !isHero && "scale-110",
                 isFocus && !isHero && "scale-125",
                 isHero && "rounded-2xl",
               )}
-              style={{ transition: isHero ? "border-radius 0.4s" : undefined }}
+              style={{
+                borderColor: THEME,
+                boxShadow: memberSet && isMember && !isHero ? `0 0 24px -4px rgba(${THEME_RGB},0.95)` : undefined,
+                transition: isHero ? "border-radius 0.4s" : undefined,
+              }}
             >
               <img src={item.src} alt={item.alt ?? ""} loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
             </button>
@@ -396,16 +438,16 @@ export function ConstellationGallery({
       })}
 
       {label && gathered === null && (
-        <div data-label className="pointer-events-none absolute left-4 top-4   bg-transparent px-3 py-1 font-mono text-[11px] text-muted-foreground backdrop-blur">
+        <div data-label className="pointer-events-none absolute left-4 top-4 rounded-full border bg-white/85 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest shadow-sm backdrop-blur" style={{ borderColor: `${THEME}99`, color: THEME_DEEP }}>
           ✦ {label}
         </div>
       )}
       {hero && (
         <div data-caption className="pointer-events-none absolute inset-x-0 bottom-3 z-40 flex justify-center">
-          <div className="flex flex-col items-center gap-0.5 rounded-xl  px-4 py-2 text-center backdrop-blur">
-            {hero.title && <p className="text-sm font-semibold">{hero.title}</p>}
-            <p className="font-mono text-[11px] text-muted-foreground">
-              {hero.tags.join(" · ")} · Esc to scatter
+          <div className="mx-3 flex flex-col items-center gap-0.5 rounded-xl border border-stone-200 bg-white/90 px-5 py-2.5 text-center shadow-md backdrop-blur">
+            {hero.title && <p className="font-serif text-lg font-semibold text-stone-900">{hero.title}</p>}
+            <p className="text-[11px] font-medium uppercase tracking-widest" style={{ color: THEME_DEEP }}>
+              {hero.tags.join(" · ")} · Click again to close
             </p>
           </div>
         </div>

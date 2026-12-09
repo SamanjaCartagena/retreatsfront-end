@@ -73,6 +73,12 @@ function ListARetreat() {
     const [priceOfPackage5, setPriceOfPackage5] = useState(0.0)
     const [descriptionOfPackage5, setDescriptionOfPackage5] = useState("")
     
+    /**Package 6 */
+    const [package6Exists, setPackage6Exists] = useState(false)
+    const [nameOfPackage6, setNameOfPackage6] = useState("")
+    const [priceOfPackage6, setPriceOfPackage6] = useState(0.0)
+    const [descriptionOfPackage6, setDescriptionOfPackage6] = useState("")
+
    /***Schedule */
    const [aboutFood, setAboutFood] = useState("")
   
@@ -81,6 +87,7 @@ function ListARetreat() {
   const [pricePerNightRoom3, setPricePerNightRoom3] = useState(false)
   const [pricePerNightRoom4, setPricePerNightRoom4] = useState(false)
   const [pricePerNightRoom5, setPricePerNightRoom5] = useState(false)
+  const [pricePerNightRoom6, setPricePerNightRoom6] = useState(false)
 
   const [linkRoom1, setLinkRoom1] = useState("")
 
@@ -131,16 +138,19 @@ function ListARetreat() {
       const [accommodation3, setAccommodation3] = useState("")
       const [accommodation4, setAccommodation4] = useState("")
       const [accommodation5, setAccommodation5] = useState("")
+      const [accommodation6, setAccommodation6] = useState("")
       const [priceRoom1, setPriceRoom1] = useState(0.0)
       const [priceRoom2, setPriceRoom2] = useState(0.0)
       const [priceRoom3, setPriceRoom3] = useState(0.0)
       const [priceRoom4, setPriceRoom4] = useState(0.0)
       const [priceRoom5, setPriceRoom5] = useState(0.0)
+      const [priceRoom6, setPriceRoom6] = useState(0.0)
       const [imageListRoom1, setImageListRoom1] = useState([])
       const [imageListRoom2, setImageListRoom2] = useState([])
       const [imageListRoom3, setImageListRoom3] = useState([])
       const [imageListRoom4, setImageListRoom4] = useState([])
       const [imageListRoom5, setImageListRoom5] = useState([])
+      const [imageListRoom6, setImageListRoom6] = useState([])
       /**Hosts Images */
       const [imageListHost2, setImageListHost2] = useState([])
       const [imageListHost3, setImageListHost3] = useState([])
@@ -155,21 +165,25 @@ function ListARetreat() {
       const [totalPriceRoom3, setTotalPriceRoom3] = useState(0.0)
       const [totalPriceRoom4, setTotalPriceRoom4] = useState(0.0)
       const [totalPriceRoom5, setTotalPriceRoom5] = useState(0.0)
+      const [totalPriceRoom6, setTotalPriceRoom6] = useState(0.0)
       const [room1Exists, setRoom1Exists] =useState(false)
       const [room2Exists, setRoom2Exists] = useState(false)
       const [room3Exists, setRoom3Exists] = useState(false)
       const [room4Exists, setRoom4Exists] = useState(false)
       const [room5Exists, setRoom5Exists] = useState(false)
+      const [room6Exists, setRoom6Exists] = useState(false)
    const [includesRoom1Breakfast, setIncludesRoom1Breakfast] = useState("")
    const [includesRoom2Breakfast, setIncludesRoom2Breakfast] = useState("")
    const [includesRoom3Breakfast, setIncludesRoom3Breakfast] = useState("")
    const [includesRoom4Breakfast, setIncludesRoom4Breakfast] = useState("")
    const [includesRoom5Breakfast, setIncludesRoom5Breakfast] = useState("")
+   const [includesRoom6Breakfast, setIncludesRoom6Breakfast] = useState("")
    const [includesWifiRoom1, setIncludesWifiRoom1] = useState("")
    const [includesWifiRoom2, setIncludesWifiRoom2] = useState("")
    const [includesWifiRoom3, setIncludesWifiRoom3] = useState("")
    const [includesWifiRoom4, setIncludesWifiRoom4] = useState("")
    const [includesWifiRoom5, setIncludesWifiRoom5] = useState("")
+   const [includesWifiRoom6, setIncludesWifiRoom6] = useState("")
       const [nameOfCity, setNameOfCity] = useState("")
       const [imageListCity, setImageListCity] = useState([]);
       const [imageListFood, setImageListFood] = useState([])
@@ -203,7 +217,7 @@ function ListARetreat() {
     const imageListRef1 = ref(storage, `/retreatimages/room1/${retreatKindId}/`);
         const imageListRef2 = ref(storage, `/retreatimages/room2/${retreatKindId}/`);
         const imageListRef3 = ref(storage, `/retreatimages/room3/${retreatKindId}/`);
-        const imageListRef4 = ref(storage, `/retreatimages/room3/${retreatKindId}/`);
+        const imageListRef4 = ref(storage, `/retreatimages/room4/${retreatKindId}/`);
         const imageListRefChef = ref(storage,`/retreatimages/chef/${retreatKindId}/` )
         
      const deleteImageCity=(url)=>{
@@ -324,6 +338,16 @@ function ListARetreat() {
       const imageRef = ref(storage, url);
         deleteObject(imageRef).then(() => {
           setImageListRoom5((prev)=>prev.filter((imageUrl)=>imageUrl!==url));
+        }).catch((error) => {
+          console.error("Error deleting image: ", error);
+        });
+     }
+     const deleteImageRoom6=(url)=>{
+              event.preventDefault()
+
+      const imageRef = ref(storage, url);
+        deleteObject(imageRef).then(() => {
+          setImageListRoom6((prev)=>prev.filter((imageUrl)=>imageUrl!==url));
         }).catch((error) => {
           console.error("Error deleting image: ", error);
         });
@@ -562,6 +586,22 @@ function ListARetreat() {
             });
         
           }
+          const uploadImageRoom6=(e)=>{
+             e.preventDefault();
+            // Create a root reference
+            console.log("Upload Image");
+            if(imageUpload == null) return;
+            
+            
+            const imageRef6 = ref(storage, `/retreatimages/room6/${retreatKindId}/${imageUpload.name+v4()}`);
+            uploadBytes(imageRef6, imageUpload).then((snapshot)=>{
+              getDownloadURL(snapshot.ref).then((url)=>{
+                setImageListRoom6((prev)=>[...prev, url]);
+              }
+              );
+            });
+        
+          }
           /**profile host 2 */
    
     const doesHost2Exist=(e)=>{
@@ -630,6 +670,73 @@ const doesChefExist=(e)=>{
     setChefExists(false)
   }
 }
+     const doesPackage1Exist=(e)=>{
+    if(e.target.value=="Yes"){
+    setPackage1Exists(true)
+  }
+  else if(e.target.value =="No"){
+    setPackage1Exists(false)
+  }
+  else{
+    setPackage1Exists(false)
+  }
+}
+  const doesPackage2Exist=(e)=>{
+    if(e.target.value=="Yes"){
+    setPackage2Exists(true)
+  }
+  else if(e.target.value =="No"){
+    setPackage2Exists(false)
+  }
+  else{
+    setPackage2Exists(false)
+  }
+}
+  const doesPackage3Exist=(e)=>{
+    if(e.target.value=="Yes"){
+    setPackage3Exists(true)
+  }
+  else if(e.target.value =="No"){
+    setPackage3Exists(false)
+  }
+  else{
+    setPackage3Exists(false)
+  }
+}
+  const doesPackage4Exist=(e)=>{
+    if(e.target.value=="Yes"){
+    setPackage4Exists(true)
+  }
+  else if(e.target.value =="No"){
+    setPackage4Exists(false)
+  }
+  else{
+    setPackage4Exists(false)
+  }
+}
+  const doesPackage5Exist=(e)=>{
+    if(e.target.value=="Yes"){
+    setPackage5Exists(true)
+  }
+  else if(e.target.value =="No"){
+    setPackage5Exists(false)
+  }
+  else{
+    setPackage5Exists(false)
+  }
+}
+const doesPackage6Exist=(e)=>{
+    if(e.target.value=="Yes"){
+    setPackage6Exists(true)
+  }
+  else if(e.target.value =="No"){
+    setPackage6Exists(false)
+  }
+  else{
+    setPackage6Exists(false)
+  }
+}
+
       const doesRoom1Exist=(e)=>{
     if(e.target.value=="Yes"){
     setRoom1Exists(true)
@@ -696,6 +803,17 @@ const doesPricePerNightRoom5Exist=(e) =>{
     setPricePerNightRoom5(false)
   }
 }
+const doesPricePerNightRoom6Exist=(e) =>{
+  if(e.target.value=="Yes"){
+    setPricePerNightRoom6(true)
+  }
+  else if(e.target.value =="No"){
+    setPricePerNightRoom6(false)
+  }
+  else{
+    setPricePerNightRoom6(false)
+  }
+}
     const doesRoom2Exist=(e)=>{
     if(e.target.value=="Yes"){
     setRoom2Exists(true)
@@ -740,6 +858,17 @@ const doesRoom5Exist=(e)=>{
     setRoom5Exists(false)
   }
 }
+const doesRoom6Exist=(e)=>{
+    if(e.target.value=="Yes"){
+    setRoom6Exists(true)
+  }
+  else if(e.target.value =="No"){
+    setRoom6Exists(false)
+  }
+  else{
+    setRoom6Exists(false)
+  }
+}
    const pricing =(event)=>{
     const doubleValueFloat = parseFloat(event.target.value);
     setPrice(doubleValueFloat)
@@ -776,6 +905,11 @@ const doesRoom5Exist=(e)=>{
     setPriceRoom5(doubleValueFloat)
 
    }
+    const pricing6 =(event)=>{
+    const doubleValueFloat = parseFloat(event.target.value);
+    setPriceRoom6(doubleValueFloat)
+
+   }
    const priceTotalRoom1=(event) =>{
      const doubleValueFloat = parseFloat(event.target.value);
     setTotalPriceRoom1(doubleValueFloat)
@@ -795,6 +929,10 @@ const doesRoom5Exist=(e)=>{
     const priceTotalRoom5=(event) =>{
     const doubleValueFloat = parseFloat(event.target.value);
     setTotalPriceRoom5(doubleValueFloat)
+   }
+    const priceTotalRoom6=(event) =>{
+    const doubleValueFloat = parseFloat(event.target.value);
+    setTotalPriceRoom6(doubleValueFloat)
    }
 const startAtDate = (e) => {
   setMonth(e.format('MMMM'))
@@ -865,36 +1003,43 @@ const endAtDate = (e) => {
                                          accommodation3:accommodation3,
                                          accommodation4:accommodation4,
                                          accommodation5:accommodation5,
+                                         accommodation6:accommodation6,
                                          priceRoom1:priceRoom1,
                                          priceRoom2:priceRoom2,
                                          priceRoom3:priceRoom3,
                                          priceRoom4:priceRoom4,
                                          priceRoom5:priceRoom5,
+                                         priceRoom6:priceRoom6,
                                          room1Exists:room1Exists,
                                          room2Exists:room2Exists,
                                          room3Exists:room3Exists,
                                          room4Exists:room4Exists,
                                          room5Exists:room5Exists,
+                                         room6Exists:room6Exists,
                                          totalPriceRoom1: totalPriceRoom1,
                                          totalPriceRoom2: totalPriceRoom2,
                                          totalPriceRoom3:totalPriceRoom3,
                                          totalPriceRoom4:totalPriceRoom4,
                                          totalPriceRoom5:totalPriceRoom5,
+                                         totalPriceRoom6:totalPriceRoom6,
                                          includesRoom1Breakfast:includesRoom1Breakfast,
                                          includesRoom2Breakfast:includesRoom2Breakfast,
                                          includesRoom3Breakfast:includesRoom3Breakfast,
                                          includesRoom4Breakfast:includesRoom4Breakfast,
                                          includesRoom5Breakfast:includesRoom5Breakfast,
+                                         includesRoom6Breakfast:includesRoom6Breakfast,
                                          includesWifiRoom1:includesWifiRoom1,
                                          includesWifiRoom2:includesWifiRoom2,
                                          includesWifiRoom3:includesWifiRoom3,
                                          includesWifiRoom4:includesWifiRoom4,
                                          includesWifiRoom5:includesWifiRoom5,
+                                         includesWifiRoom6:includesWifiRoom6,
                                          pricePerNightRoom1:pricePerNightRoom1,
                                          pricePerNightRoom2:pricePerNightRoom2,
                                          pricePerNightRoom3:pricePerNightRoom3,
                                          pricePerNightRoom4:pricePerNightRoom4,
                                          pricePerNightRoom5:pricePerNightRoom5,
+                                         pricePerNightRoom6:pricePerNightRoom6,
                                          foodPic:imageListFood[0],
                                          aboutFood:aboutFood,
                                          message1:highlights,
@@ -910,6 +1055,36 @@ const endAtDate = (e) => {
                                          notIncluded:notIncluded,
                                          yearRound:yearRound, 
                                          linkRoom1:linkRoom1,
+                                         package1Exists:package1Exists,
+                                         package2Exists:package2Exists,
+                                         package3Exists:package3Exists,
+                                          package4Exists:package4Exists,
+                                          package5Exists:package5Exists,
+                                          package6Exists:package6Exists,
+                                          nameOfPackage1:nameOfPackage1,
+                                          nameOfPackage2:nameOfPackage2,
+                                          nameOfPackage3:nameOfPackage3,
+                                          nameOfPackage4:nameOfPackage4,
+                                          nameOfPackage5:nameOfPackage5,
+                                          nameOfPackage6:nameOfPackage6,
+                                          priceOfPackage1:priceOfPackage1,
+                                          priceOfPackage2:priceOfPackage2,
+                                          priceOfPackage3:priceOfPackage3,
+                                          priceOfPackage4:priceOfPackage4,
+                                          priceOfPackage5:priceOfPackage5,
+                                          priceOfPackage6:priceOfPackage6,
+                                          descriptionOfPackage1:descriptionOfPackage1,
+                                          descriptionOfPackage2:descriptionOfPackage2,
+                                          descriptionOfPackage3:descriptionOfPackage3,
+                                          descriptionOfPackage4:descriptionOfPackage4,
+                                          descriptionOfPackage5:descriptionOfPackage5,
+                                          descriptionOfPackage6:descriptionOfPackage6,
+                                          priceofPackage1:priceOfPackage1,
+                                          priceofPackage2:priceOfPackage2,
+                                          priceofPackage3:priceOfPackage3,
+                                          priceofPackage4:priceOfPackage4,
+                                          priceofPackage5:priceOfPackage5,
+                                          priceofPackage6:priceOfPackage6,  
 
 
                                         
@@ -938,6 +1113,21 @@ const endAtDate = (e) => {
       
 
           }
+   /* The six optional packages, in one list so the form below can draw them all the same way. */
+   const packages = [
+     { n: 1, exists: package1Exists, toggle: doesPackage1Exist, name: nameOfPackage1, setName: setNameOfPackage1, price: priceOfPackage1, setPrice: setPriceOfPackage1, description: descriptionOfPackage1, setDescription: setDescriptionOfPackage1 },
+     { n: 2, exists: package2Exists, toggle: doesPackage2Exist, name: nameOfPackage2, setName: setNameOfPackage2, price: priceOfPackage2, setPrice: setPriceOfPackage2, description: descriptionOfPackage2, setDescription: setDescriptionOfPackage2 },
+     { n: 3, exists: package3Exists, toggle: doesPackage3Exist, name: nameOfPackage3, setName: setNameOfPackage3, price: priceOfPackage3, setPrice: setPriceOfPackage3, description: descriptionOfPackage3, setDescription: setDescriptionOfPackage3 },
+     { n: 4, exists: package4Exists, toggle: doesPackage4Exist, name: nameOfPackage4, setName: setNameOfPackage4, price: priceOfPackage4, setPrice: setPriceOfPackage4, description: descriptionOfPackage4, setDescription: setDescriptionOfPackage4 },
+     { n: 5, exists: package5Exists, toggle: doesPackage5Exist, name: nameOfPackage5, setName: setNameOfPackage5, price: priceOfPackage5, setPrice: setPriceOfPackage5, description: descriptionOfPackage5, setDescription: setDescriptionOfPackage5 },
+     { n: 6, exists: package6Exists, toggle: doesPackage6Exist, name: nameOfPackage6, setName: setNameOfPackage6, price: priceOfPackage6, setPrice: setPriceOfPackage6, description: descriptionOfPackage6, setDescription: setDescriptionOfPackage6 },
+   ]
+   // Prices are saved as numbers; an empty or non-numeric box is saved as 0.
+   const packagePrice = (setPrice) => (event) => {
+     const value = parseFloat(event.target.value)
+     setPrice(isNaN(value) ? 0 : value)
+   }
+
    useEffect(()=>{
     window.scrollTo(0,0)
     console.log(userId)
@@ -1778,6 +1968,40 @@ const endAtDate = (e) => {
              
       </select>
     </div>
+     {packages.map((pkg) => (
+       <div key={pkg.n}>
+         <div className='m-4 border-2'>
+           <h2 className='text-lg font-bold justify-center m-4'>Add a package?</h2>
+           <label className='text-lg font-bold justify-center m-4'>Add Package {pkg.n}</label>&nbsp; &nbsp;
+           <select className='w-60' onChange={pkg.toggle} value={pkg.exists ? "Yes" : "No"}>
+             <option className='border-2' value="No">No</option>
+             <option className='border-2' value="Yes">Yes</option>
+           </select>
+         </div>
+         {pkg.exists &&
+           <div className='border-2 rounded border-solid border-lime-700 p-4'>
+             <div className="mb-4">
+               <label className="block text-gray-700 text-sm font-bold mb-2">
+                 Name of Package {pkg.n}
+               </label>
+               <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="text" placeholder={`Name of Package ${pkg.n}`} value={pkg.name} onChange={(e)=>pkg.setName(e.target.value)}/>
+             </div>
+             <div className="mb-4">
+               <label className="block text-gray-700 text-sm font-bold mb-2">
+                 Price of Package {pkg.n}, please do not post $ or pound sign (only accepts numbers)
+               </label>
+               <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" type="text" placeholder="0.0" onChange={packagePrice(pkg.setPrice)}/>
+             </div>
+             <div className="mb-4">
+               <label className="block text-gray-700 text-sm font-bold mb-2">
+                 Description of Package {pkg.n}
+               </label>
+               <textarea rows={4} className="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder={`What does Package ${pkg.n} include?`} value={pkg.description} onChange={(e)=>pkg.setDescription(e.target.value)}></textarea>
+             </div>
+           </div>
+         }
+       </div>
+     ))}
 
    <div>
     
@@ -2101,7 +2325,7 @@ const endAtDate = (e) => {
       </div>
       {imageListRoom3.map((url)=>{
             return <div className='border-2 rounded border-solid border-lime-700  p-4'><img src={url} alt="Uploaded Image" key={url} style={{width:'250px',height:'350px;'}}/><br/>
-                            <Button onClick={()=> deleteImageRoom4(url)} className='bg-lime-700  text-white font-bold py-2 px-2 rounded focus:outline-none focus:shadow-outline  text-center'>Delete Image</Button>
+                            <Button onClick={()=> deleteImageRoom3(url)} className='bg-lime-700  text-white font-bold py-2 px-2 rounded focus:outline-none focus:shadow-outline  text-center'>Delete Image</Button>
       
       
       
@@ -2273,7 +2497,7 @@ const endAtDate = (e) => {
   </div>
            <div className="mb-4">
   
-  <label for="profile-pic">Upload pics of Room 4</label><br/>
+  <label for="profile-pic">Upload pics of Room 5</label><br/>
           <input type="file" id="profile-pic" className='bg-lime-700 cursor-pointer m-4  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
       
         <Button onClick={uploadImageRoom5} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Image</Button>
@@ -2298,7 +2522,7 @@ const endAtDate = (e) => {
       {pricePerNightRoom5 &&
       <div>
       <label className="block text-gray-700 text-sm font-bold mb-2" >
-              Price per night for Room 4 or package 4, please do not post $ or pound sign (only accepts numbers)
+              Price per night for Room 5 or package 5, please do not post $ or pound sign (only accepts numbers)
 
       </label>
       <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="price" type="text" placeholder="0.0" onChange={pricing5}/>
@@ -2313,7 +2537,7 @@ const endAtDate = (e) => {
              
       </select>
        <label className="block text-gray-700 text-sm font-bold mb-2 mt-4" >
-          Total Price of Retreat if customer chooses Room 3</label>
+          Total Price of Retreat if customer chooses Room 5</label>
       <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="price" type="text" placeholder="0.0" onChange={priceTotalRoom5}/>
       
     </div>
@@ -2331,6 +2555,93 @@ const endAtDate = (e) => {
       <div className='m-4'>
     Wifi Included
     <select className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" onChange={(e) => setIncludesWifiRoom5(e.target.value)} value={includesWifiRoom5}>
+            <option value="">Select Value
+            </option>
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+
+
+    </div>
+    </div>
+}
+<div className='m-4 border-2'>
+    <h2 className='text-lg font-bold justify-center m-4'>Add Rooms</h2>
+  <label className='text-lg font-bold justify-center m-4'>Add Room 6</label>&nbsp; &nbsp;
+  <select className='w-60' onChange={doesRoom6Exist}>
+    <option className='border-2' value="No">No</option>
+    <option className='border-2' value="Yes">Yes</option>
+  </select>
+  </div>
+  {room6Exists &&
+      <div className='border-2 rounded border-solid border-lime-700 p-4'>
+
+            <div className='mb-4'>
+      <label>
+       About Room 6
+      </label>
+           <textarea id="message" rows="4" class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500" placeholder="Write your thoughts here..." onChange={(e)=>setAccommodation6(e.target.value)}></textarea>
+  </div>
+           <div className="mb-4">
+  
+  <label for="profile-pic">Upload pics of Room 6</label><br/>
+          <input type="file" id="profile-pic" className='bg-lime-700 cursor-pointer m-4  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline' onChange={(event)=>{setImageUpload(event.target.files[0])}}/>
+      
+        <Button onClick={uploadImageRoom6} className='bg-lime-700  text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'>Upload Image</Button>
+      </div>
+      {imageListRoom6.map((url)=>{
+            return <div className='border-2 rounded border-solid border-lime-700  p-4'><img src={url} alt="Uploaded Image" key={url} style={{width:'250px',height:'350px;'}}/><br/>
+                            <Button onClick={()=> deleteImageRoom6(url)} className='bg-lime-700  text-white font-bold py-2 px-2 rounded focus:outline-none focus:shadow-outline  text-center'>Delete Image</Button>
+      
+      
+      
+            </div>
+            
+           })}
+             <label className="block text-gray-700 h-auto text-sm font-bold mb-2" >
+                      Do you charge per night? Do you have price per night?
+       </label>
+       <select className='w-60' onChange={doesPricePerNightRoom6Exist}>
+    <option className='border-2' value="No">No</option>
+    <option className='border-2' value="Yes">Yes</option>
+    </select>
+                         <div className="mb-4">
+      {pricePerNightRoom6 &&
+      <div>
+      <label className="block text-gray-700 text-sm font-bold mb-2" >
+              Price per night for Room 6 or package 6, please do not post $ or pound sign (only accepts numbers)
+
+      </label>
+      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="price" type="text" placeholder="0.0" onChange={pricing6}/>
+      </div>
+}
+      <label className="block text-gray-700 text-sm font-bold mb-2 mt-4" >
+       Currency
+      </label>
+      <select className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" onChange={(e) => setCurrency(e.target.value)} value={currency}> 
+        <option value="">Select Currency</option>
+        <option value="USD">USD</option>
+             
+      </select>
+       <label className="block text-gray-700 text-sm font-bold mb-2 mt-4" >
+          Total Price of Retreat if customer chooses Room 6</label>
+      <input className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="price" type="text" placeholder="0.0" onChange={priceTotalRoom6}/>
+      
+    </div>
+      <div className='m-4'>
+    Breakfast Included
+    <select className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" onChange={(e) => setIncludesRoom6Breakfast(e.target.value)} value={includesRoom6Breakfast}>
+            <option value="">Select Value
+            </option>
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+
+
+    </div>
+      <div className='m-4'>
+    Wifi Included
+    <select className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" onChange={(e) => setIncludesWifiRoom6(e.target.value)} value={includesWifiRoom6}>
             <option value="">Select Value
             </option>
             <option value="No">No</option>

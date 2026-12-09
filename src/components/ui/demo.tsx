@@ -1,8 +1,8 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
 import { collection, getDocs, query } from "firebase/firestore"
+import { Loader2 } from "lucide-react"
 import { EventManager, type Event } from "@/components/ui/event-manager"
 import { db } from "../../firebase.js"
 
@@ -42,21 +42,35 @@ export default function EventManagerDemo() {
     fetchData()
   }, [])
 
+  // While events load: same band, heading and card shape as the calendar,
+  // so the page doesn't jump when it appears.
   if (loading) {
-    return <div className="container mx-auto p-4 sm:p-6">Loading events...</div>
+    return (
+      <section className="w-full bg-stone-50 px-4 py-14 text-stone-800 sm:px-6" aria-busy="true">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-8 text-center">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-lime-700">Calendar</p>
+            <h2 className="font-serif text-3xl font-semibold text-stone-900 md:text-4xl">Upcoming Events</h2>
+          </div>
+          <div className="flex h-96 flex-col items-center justify-center gap-3 rounded-2xl border border-stone-200 bg-white shadow-sm">
+            <Loader2 className="h-7 w-7 animate-spin text-lime-700" aria-hidden="true" />
+            <p className="text-sm text-stone-500">Loading events…</p>
+          </div>
+        </div>
+      </section>
+    )
   }
 
+  // EventManager brings its own section background, width and padding.
   return (
-    <div className="container mx-auto p-4 sm:p-6">
-      <EventManager
-        events={listOfEvents}
-        onEventCreate={(event) => console.log("Created:", event)}
-        onEventUpdate={(id, event) => console.log("Updated:", id, event)}
-        onEventDelete={(id) => console.log("Deleted:", id)}
-        categories={["Retreat", "Live Event", "Online Event", "Courses"]}
-        availableTags={["Spiritual", "Cultural", "Educational", "Fitness"]}
-        defaultView="month"
-      />
-    </div>
+    <EventManager
+      events={listOfEvents}
+      onEventCreate={(event) => console.log("Created:", event)}
+      onEventUpdate={(id, event) => console.log("Updated:", id, event)}
+      onEventDelete={(id) => console.log("Deleted:", id)}
+      categories={["Retreat", "Live Event", "Online Event", "Courses"]}
+      availableTags={["Spiritual", "Cultural", "Educational", "Fitness"]}
+      defaultView="month"
+    />
   )
 }

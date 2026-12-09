@@ -78,7 +78,7 @@
     list-style: none;
     border: 2px solid var(--logo-border);
     border-radius: .375rem;
-    background-color: rgba(0, 0, 0, .85);
+    background-color: transparent;
     box-shadow: 0 -8px 24px rgba(0, 0, 0, .35);
 }
 
@@ -92,8 +92,8 @@
     padding: .625rem .75rem;
     border: 0;
     border-radius: .25rem;
-    background: transparent;
-    color: white;
+    background: white;
+    color: #4b6f27;
     font-size: .6875rem;
     font-weight: 600;
     letter-spacing: .04em;
@@ -107,6 +107,7 @@
 .hero-nav-menu-link:hover,
 .hero-nav-menu-link:focus-visible{
     background-color: var(--logo-green);
+    color: white;
     outline: none;
 }
 
@@ -119,8 +120,8 @@
 }
 .hero-nav{
     /* The two logo colors. Change these two values to match the logo exactly. */
-    --logo-green: #d4af37;   /* fill when a nav is hovered */
-    --logo-border: #d4af37;  /* border around each nav */
+    --logo-green:#4b6f27;   /* fill when a nav is hovered */
+    --logo-border: #4b6f27;  /* border around each nav */
 
     position: absolute;
     left: 0;
@@ -128,7 +129,7 @@
     bottom: 0;
     z-index: 10;
     border-top: 1px solid var(--logo-border);
-    background-color: rgba(0, 0, 0, .4);
+    background-color: transparent;
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
 }
@@ -159,7 +160,7 @@
     padding: 0 .25rem;
     border: 2px solid var(--logo-border);
     border-radius: .375rem;
-    background-color: rgba(0, 0, 0, .2);
+    background-color: transparent;
     color: white;
     font-size: .6875rem;
     font-weight: 600;
@@ -173,8 +174,8 @@
 
 .hero-nav-link:hover,
 .hero-nav-link:focus-visible{
-    background-color: var(--logo-green);
-    color: white;
+    background-color: white;
+    color: #4b6f27;
     outline: none;
 }
 

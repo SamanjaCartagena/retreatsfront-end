@@ -55,14 +55,18 @@ export interface EventManagerProps {
   availableTags?: string[]
 }
  
-const defaultColors = [
-  { name: "Blue", value: "blue", bg: "bg-blue-500", text: "text-blue-700" },
-  { name: "Green", value: "green", bg: "bg-green-500", text: "text-green-700" },
-  { name: "Purple", value: "purple", bg: "bg-purple-500", text: "text-purple-700" },
-  { name: "Orange", value: "orange", bg: "bg-orange-500", text: "text-orange-700" },
-  { name: "Pink", value: "pink", bg: "bg-pink-500", text: "text-pink-700" },
-  { name: "Red", value: "red", bg: "bg-red-500", text: "text-red-700" },
-]
+/* The only two colours on this page are white and #4b6f27. */
+const defaultColors = [{ name: "Green", value: "green", bg: "bg-[#4b6f27]", text: "text-[#4b6f27]" }]
+
+const btnOutlineCls = "border-[#4b6f27] bg-white text-[#4b6f27] hover:bg-[#4b6f27] hover:text-white"
+const btnGhostCls = "bg-white text-[#4b6f27] hover:bg-[#4b6f27]/10 hover:text-[#4b6f27]"
+const btnSolidCls = "bg-[#4b6f27] text-white hover:bg-[#4b6f27]/90 hover:text-white"
+const badgeSoftCls = "border-transparent bg-[#4b6f27]/10 text-[#4b6f27] hover:bg-[#4b6f27]/10"
+const badgeOutlineCls = "border-[#4b6f27] bg-white text-[#4b6f27]"
+const badgeSolidCls = "border-transparent bg-[#4b6f27] text-white hover:bg-[#4b6f27]"
+const fieldCls = "border-[#4b6f27]/40 bg-white text-[#4b6f27] placeholder:text-[#4b6f27]/50 focus-visible:ring-[#4b6f27]"
+const menuCls = "border-[#4b6f27]/30 bg-white text-[#4b6f27]"
+const menuItemCls = "text-[#4b6f27] focus:bg-[#4b6f27]/10 focus:text-[#4b6f27]"
 
 export function EventManager({
   
@@ -337,6 +341,7 @@ export function EventManager({
 
   const getColorClasses = useCallback(
     (colorValue: string) => {
+      // Events saved with an older colour name (blue, red...) all fall back to the one colour.
       const color = colors.find((c) => c.value === colorValue)
       return color || colors[0]
     },
@@ -362,12 +367,12 @@ export function EventManager({
   }
 
   return (
-    <section className={cn("w-full bg-stone-50 px-4 py-14 text-stone-800 sm:px-6", className)}>
+    <section className={cn("w-full bg-white px-4 py-14 text-[#4b6f27] sm:px-6", className)}>
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
       <div className="mb-4 text-center">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-lime-700">Calendar</p>
-        <h2 className="font-serif text-3xl font-semibold text-stone-900 md:text-4xl">Upcoming Events</h2>
-        <p className="mx-auto mt-3 max-w-xl text-stone-600">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-[#4b6f27]">Calendar</p>
+        <h2 className="font-serif text-3xl font-semibold text-black md:text-4xl">Upcoming Events</h2>
+        <p className="mx-auto mt-3 max-w-xl text-[#4b6f27]/80">
           Retreats, live events, online events and courses, all in one place.
         </p>
       </div>
@@ -375,7 +380,7 @@ export function EventManager({
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <h3 className="font-serif text-xl font-semibold text-stone-900 sm:text-2xl">
+          <h3 className="font-serif text-xl font-semibold text-[#4b6f27] sm:text-2xl">
             {view === "month" &&
               currentDate.toLocaleDateString("en-US", {
                 month: "long",
@@ -396,13 +401,13 @@ export function EventManager({
             {view === "list" && "All Events"}
           </h3>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" onClick={() => navigateDate("prev")} className="h-8 w-8">
+            <Button variant="outline" size="icon" onClick={() => navigateDate("prev")} className={cn("h-8 w-8", btnOutlineCls)}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())}>
+            <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())} className={btnOutlineCls}>
               Today
             </Button>
-            <Button variant="outline" size="icon" onClick={() => navigateDate("next")} className="h-8 w-8">
+            <Button variant="outline" size="icon" onClick={() => navigateDate("next")} className={cn("h-8 w-8", btnOutlineCls)}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
@@ -412,29 +417,29 @@ export function EventManager({
           {/* Mobile: Select dropdown */}
           <div className="sm:hidden">
             <Select value={view} onValueChange={(value: any) => setView(value)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger className={cn("w-full", fieldCls)}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="month">
+              <SelectContent className={menuCls}>
+                <SelectItem className={menuItemCls} value="month">
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
                     Month View
                   </div>
                 </SelectItem>
-                <SelectItem value="week">
+                <SelectItem className={menuItemCls} value="week">
                   <div className="flex items-center gap-2">
                     <Grid3x3 className="h-4 w-4" />
                     Week View
                   </div>
                 </SelectItem>
-                <SelectItem value="day">
+                <SelectItem className={menuItemCls} value="day">
                   <div className="flex items-center gap-2">
                     <Clock className="h-4 w-4" />
                     Day View
                   </div>
                 </SelectItem>
-                <SelectItem value="list">
+                <SelectItem className={menuItemCls} value="list">
                   <div className="flex items-center gap-2">
                     <List className="h-4 w-4" />
                     List View
@@ -445,12 +450,12 @@ export function EventManager({
           </div>
 
           {/* Desktop: Button group */}
-          <div className="hidden sm:flex items-center gap-1 rounded-xl border border-stone-200 bg-white p-1 shadow-sm">
+          <div className="hidden sm:flex items-center gap-1 rounded-xl border border-[#4b6f27]/30 bg-white p-1">
             <Button
               variant={view === "month" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => setView("month")}
-              className={cn("h-8", view === "month" && "bg-lime-700 text-white hover:bg-lime-800 hover:text-white")}
+              className={cn("h-8", view === "month" ? btnSolidCls : btnGhostCls)}
             >
               <Calendar className="h-4 w-4" />
               <span className="ml-1">Month</span>
@@ -459,7 +464,7 @@ export function EventManager({
               variant={view === "week" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => setView("week")}
-              className={cn("h-8", view === "week" && "bg-lime-700 text-white hover:bg-lime-800 hover:text-white")}
+              className={cn("h-8", view === "week" ? btnSolidCls : btnGhostCls)}
             >
               <Grid3x3 className="h-4 w-4" />
               <span className="ml-1">Week</span>
@@ -468,7 +473,7 @@ export function EventManager({
               variant={view === "day" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => setView("day")}
-              className={cn("h-8", view === "day" && "bg-lime-700 text-white hover:bg-lime-800 hover:text-white")}
+              className={cn("h-8", view === "day" ? btnSolidCls : btnGhostCls)}
             >
               <Clock className="h-4 w-4" />
               <span className="ml-1">Day</span>
@@ -477,7 +482,7 @@ export function EventManager({
               variant={view === "list" ? "secondary" : "ghost"}
               size="sm"
               onClick={() => setView("list")}
-              className={cn("h-8", view === "list" && "bg-lime-700 text-white hover:bg-lime-800 hover:text-white")}
+              className={cn("h-8", view === "list" ? btnSolidCls : btnGhostCls)}
             >
               <List className="h-4 w-4" />
               <span className="ml-1">List</span>
@@ -490,7 +495,7 @@ export function EventManager({
               setIsCreating(true)
               setIsDialogOpen(true)
             }}
-            className="w-full bg-lime-700 text-white hover:bg-lime-800 sm:w-auto"
+            className={cn("w-full sm:w-auto", btnSolidCls)}
           >
             <Plus className="mr-2 h-4 w-4" />
             New Event
@@ -502,18 +507,18 @@ export function EventManager({
 
       <div className="flex flex-col gap-2">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4b6f27]/70" />
           <Input
             placeholder="Search events..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-11 rounded-xl border-stone-300 bg-white pl-9 shadow-sm"
+            className={cn("h-11 rounded-xl pl-9", fieldCls)}
           />
           {searchQuery && (
             <Button
               variant="ghost"
               size="icon"
-              className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
+              className={cn("absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2", btnGhostCls)}
               onClick={() => setSearchQuery("")}
             >
               <X className="h-4 w-4" />
@@ -524,59 +529,25 @@ export function EventManager({
         {/* Mobile: Horizontal scroll with full-length buttons */}
         <div className="sm:hidden -mx-4 px-4">
           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-            {/* Color Filter */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2 whitespace-nowrap flex-shrink-0 bg-transparent">
-                  <Filter className="h-4 w-4" />
-                  Colors
-                  {selectedColors.length > 0 && (
-                    <Badge variant="secondary" className="ml-1 h-5 px-1.5">
-                      {selectedColors.length}
-                    </Badge>
-                  )}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-48">
-                <DropdownMenuLabel>Filter by Color</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {colors.map((color) => (
-                  <DropdownMenuCheckboxItem
-                    key={color.value}
-                    checked={selectedColors.includes(color.value)}
-                    onCheckedChange={(checked) => {
-                      setSelectedColors((prev) =>
-                        checked ? [...prev, color.value] : prev.filter((c) => c !== color.value),
-                      )
-                    }}
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className={cn("h-3 w-3 rounded", color.bg)} />
-                      {color.name}
-                    </div>
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
             {/* Tag Filter */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2 whitespace-nowrap flex-shrink-0 bg-transparent">
+                <Button variant="outline" size="sm" className={cn("gap-2 whitespace-nowrap flex-shrink-0", btnOutlineCls)}>
                   <Filter className="h-4 w-4" />
                   Tags
                   {selectedTags.length > 0 && (
-                    <Badge variant="secondary" className="ml-1 h-5 px-1.5">
+                    <Badge variant="secondary" className={cn(badgeSolidCls, "ml-1 h-5 px-1.5")}>
                       {selectedTags.length}
                     </Badge>
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-48">
+              <DropdownMenuContent align="start" className={cn("w-48", menuCls)}>
                 <DropdownMenuLabel>Filter by Tag</DropdownMenuLabel>
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="bg-[#4b6f27]/20" />
                 {availableTags.map((tag) => (
                   <DropdownMenuCheckboxItem
+                    className={menuItemCls}
                     key={tag}
                     checked={selectedTags.includes(tag)}
                     onCheckedChange={(checked) => {
@@ -592,21 +563,22 @@ export function EventManager({
             {/* Category Filter */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2 whitespace-nowrap flex-shrink-0 bg-transparent">
+                <Button variant="outline" size="sm" className={cn("gap-2 whitespace-nowrap flex-shrink-0", btnOutlineCls)}>
                   <Filter className="h-4 w-4" />
                   Categories
                   {selectedCategories.length > 0 && (
-                    <Badge variant="secondary" className="ml-1 h-5 px-1.5">
+                    <Badge variant="secondary" className={cn(badgeSolidCls, "ml-1 h-5 px-1.5")}>
                       {selectedCategories.length}
                     </Badge>
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-48">
+              <DropdownMenuContent align="start" className={cn("w-48", menuCls)}>
                 <DropdownMenuLabel>Filter by Category</DropdownMenuLabel>
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="bg-[#4b6f27]/20" />
                 {categories.map((category) => (
                   <DropdownMenuCheckboxItem
+                    className={menuItemCls}
                     key={category}
                     checked={selectedCategories.includes(category)}
                     onCheckedChange={(checked) => {
@@ -626,7 +598,7 @@ export function EventManager({
                 variant="ghost"
                 size="sm"
                 onClick={clearFilters}
-                className="gap-2 whitespace-nowrap flex-shrink-0"
+                className={cn("gap-2 whitespace-nowrap flex-shrink-0", btnGhostCls)}
               >
                 <X className="h-4 w-4" />
                 Clear Filters
@@ -637,59 +609,25 @@ export function EventManager({
 
         {/* Desktop: Original layout */}
         <div className="hidden sm:flex items-center gap-2">
-          {/* Color Filter */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-2 bg-transparent">
-                <Filter className="h-4 w-4" />
-                Colors
-                {selectedColors.length > 0 && (
-                  <Badge variant="secondary" className="ml-1 h-5 px-1">
-                    {selectedColors.length}
-                  </Badge>
-                )}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuLabel>Filter by Color</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {colors.map((color) => (
-                <DropdownMenuCheckboxItem
-                  key={color.value}
-                  checked={selectedColors.includes(color.value)}
-                  onCheckedChange={(checked) => {
-                    setSelectedColors((prev) =>
-                      checked ? [...prev, color.value] : prev.filter((c) => c !== color.value),
-                    )
-                  }}
-                >
-                  <div className="flex items-center gap-2">
-                    <div className={cn("h-3 w-3 rounded", color.bg)} />
-                    {color.name}
-                  </div>
-                </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
           {/* Tag Filter */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-2 bg-transparent">
+              <Button variant="outline" size="sm" className={cn("gap-2", btnOutlineCls)}>
                 <Filter className="h-4 w-4" />
                 Tags
                 {selectedTags.length > 0 && (
-                  <Badge variant="secondary" className="ml-1 h-5 px-1">
+                  <Badge variant="secondary" className={cn(badgeSolidCls, "ml-1 h-5 px-1")}>
                     {selectedTags.length}
                   </Badge>
                 )}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" className={cn("w-48", menuCls)}>
               <DropdownMenuLabel>Filter by Tag</DropdownMenuLabel>
-              <DropdownMenuSeparator />
+              <DropdownMenuSeparator className="bg-[#4b6f27]/20" />
               {availableTags.map((tag) => (
                 <DropdownMenuCheckboxItem
+                    className={menuItemCls}
                   key={tag}
                   checked={selectedTags.includes(tag)}
                   onCheckedChange={(checked) => {
@@ -705,21 +643,22 @@ export function EventManager({
           {/* Category Filter */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-2 bg-transparent">
+              <Button variant="outline" size="sm" className={cn("gap-2", btnOutlineCls)}>
                 <Filter className="h-4 w-4" />
                 Categories
                 {selectedCategories.length > 0 && (
-                  <Badge variant="secondary" className="ml-1 h-5 px-1">
+                  <Badge variant="secondary" className={cn(badgeSolidCls, "ml-1 h-5 px-1")}>
                     {selectedCategories.length}
                   </Badge>
                 )}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" className={cn("w-48", menuCls)}>
               <DropdownMenuLabel>Filter by Category</DropdownMenuLabel>
-              <DropdownMenuSeparator />
+              <DropdownMenuSeparator className="bg-[#4b6f27]/20" />
               {categories.map((category) => (
                 <DropdownMenuCheckboxItem
+                    className={menuItemCls}
                   key={category}
                   checked={selectedCategories.includes(category)}
                   onCheckedChange={(checked) => {
@@ -735,7 +674,7 @@ export function EventManager({
           </DropdownMenu>
 
           {hasActiveFilters && (
-            <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-2">
+            <Button variant="ghost" size="sm" onClick={clearFilters} className={cn("gap-2", btnGhostCls)}>
               <X className="h-4 w-4" />
               Clear
             </Button>
@@ -745,16 +684,16 @@ export function EventManager({
 
       {hasActiveFilters && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted-foreground">Active filters:</span>
+          <span className="text-sm text-[#4b6f27]/70">Active filters:</span>
           {selectedColors.map((colorValue) => {
             const color = getColorClasses(colorValue)
             return (
-              <Badge key={colorValue} variant="secondary" className="gap-1">
+              <Badge key={colorValue} variant="secondary" className={cn(badgeSoftCls, "gap-1")}>
                 <div className={cn("h-2 w-2 rounded-full", color.bg)} />
                 {color.name}
                 <button
                   onClick={() => setSelectedColors((prev) => prev.filter((c) => c !== colorValue))}
-                  className="ml-1 hover:text-foreground"
+                  className="ml-1 hover:opacity-60"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -762,22 +701,22 @@ export function EventManager({
             )
           })}
           {selectedTags.map((tag) => (
-            <Badge key={tag} variant="secondary" className="gap-1">
+            <Badge key={tag} variant="secondary" className={cn(badgeSoftCls, "gap-1")}>
               {tag}
               <button
                 onClick={() => setSelectedTags((prev) => prev.filter((t) => t !== tag))}
-                className="ml-1 hover:text-foreground"
+                className="ml-1 hover:opacity-60"
               >
                 <X className="h-3 w-3" />
               </button>
             </Badge>
           ))}
           {selectedCategories.map((category) => (
-            <Badge key={category} variant="secondary" className="gap-1">
+            <Badge key={category} variant="secondary" className={cn(badgeSoftCls, "gap-1")}>
               {category}
               <button
                 onClick={() => setSelectedCategories((prev) => prev.filter((c) => c !== category))}
-                className="ml-1 hover:text-foreground"
+                className="ml-1 hover:opacity-60"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -845,18 +784,19 @@ export function EventManager({
 
       {/* Event Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto border-[#4b6f27]/30 bg-white text-[#4b6f27] [&>button]:text-[#4b6f27]">
           <DialogHeader>
-            <DialogTitle className="font-serif text-2xl text-stone-900">{isCreating ? "Create Event" : "Event Details"}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="font-serif text-2xl text-[#4b6f27]">{isCreating ? "Create Event" : "Event Details"}</DialogTitle>
+            <DialogDescription className="text-[#4b6f27]/70">
               {isCreating ? "Add a new event to your calendar" : "View and edit event details"}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="title">Title</Label>
+              <Label className="text-[#4b6f27]" htmlFor="title">Title</Label>
               <Input
+                className={fieldCls}
                 id="title"
                 value={isCreating ? newEvent.title : selectedEvent?.title}
                 onChange={(e) =>
@@ -869,8 +809,9 @@ export function EventManager({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
+              <Label className="text-[#4b6f27]" htmlFor="description">Description</Label>
               <Textarea
+                className={fieldCls}
                 id="description"
                 value={isCreating ? newEvent.description : selectedEvent?.description}
                 onChange={(e) =>
@@ -888,8 +829,9 @@ export function EventManager({
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="startTime">Start Time</Label>
+                <Label className="text-[#4b6f27]" htmlFor="startTime">Start Time</Label>
                 <Input
+                  className={fieldCls}
                   id="startTime"
                   type="datetime-local"
                   value={
@@ -917,8 +859,9 @@ export function EventManager({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="endTime">End Time</Label>
+                <Label className="text-[#4b6f27]" htmlFor="endTime">End Time</Label>
                 <Input
+                  className={fieldCls}
                   id="endTime"
                   type="datetime-local"
                   value={
@@ -944,9 +887,9 @@ export function EventManager({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="category">Category</Label>
+                <Label className="text-[#4b6f27]" htmlFor="category">Category</Label>
                 <Select
                   value={isCreating ? newEvent.category : selectedEvent?.category}
                   onValueChange={(value) =>
@@ -955,12 +898,12 @@ export function EventManager({
                       : setSelectedEvent((prev) => (prev ? { ...prev, category: value } : null))
                   }
                 >
-                  <SelectTrigger id="category">
+                  <SelectTrigger id="category" className={fieldCls}>
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className={menuCls}>
                     {categories.map((cat) => (
-                      <SelectItem key={cat} value={cat}>
+                      <SelectItem className={menuItemCls} key={cat} value={cat}>
                         {cat}
                       </SelectItem>
                     ))}
@@ -968,35 +911,10 @@ export function EventManager({
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="color">Color</Label>
-                <Select
-                  value={isCreating ? newEvent.color : selectedEvent?.color}
-                  onValueChange={(value) =>
-                    isCreating
-                      ? setNewEvent((prev) => ({ ...prev, color: value }))
-                      : setSelectedEvent((prev) => (prev ? { ...prev, color: value } : null))
-                  }
-                >
-                  <SelectTrigger id="color">
-                    <SelectValue placeholder="Select color" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {colors.map((color) => (
-                      <SelectItem key={color.value} value={color.value}>
-                        <div className="flex items-center gap-2">
-                          <div className={cn("h-4 w-4 rounded", color.bg)} />
-                          {color.name}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
             </div>
 
             <div className="space-y-2">
-              <Label>Tags</Label>
+              <Label className="text-[#4b6f27]">Tags</Label>
               <div className="flex flex-wrap gap-2">
                 {availableTags.map((tag) => {
                   const isSelected = isCreating ? newEvent.tags?.includes(tag) : selectedEvent?.tags?.includes(tag)
@@ -1004,7 +922,7 @@ export function EventManager({
                     <Badge
                       key={tag}
                       variant={isSelected ? "default" : "outline"}
-                      className="cursor-pointer transition-all hover:scale-105"
+                      className={cn("cursor-pointer transition-all hover:scale-105", isSelected ? badgeSolidCls : badgeOutlineCls)}
                       onClick={() => toggleTag(tag, isCreating)}
                     >
                       {tag}
@@ -1016,7 +934,7 @@ export function EventManager({
           </div>
 
           {isCreating && saveError && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm font-semibold text-[#4b6f27]">
               {saveError}
             </p>
           )}
@@ -1024,13 +942,14 @@ export function EventManager({
 
           <DialogFooter>
             {!isCreating && (
-              <Button variant="destructive" onClick={() => selectedEvent && handleDeleteEvent(selectedEvent.id)}>
+              <Button variant="outline" className={btnOutlineCls} onClick={() => selectedEvent && handleDeleteEvent(selectedEvent.id)}>
                 Delete
               </Button>
             )}
 
             <Button
               variant="outline"
+              className={btnOutlineCls}
               onClick={() => {
                 setIsDialogOpen(false)
                 setIsCreating(false)
@@ -1039,7 +958,7 @@ export function EventManager({
             >
               Cancel
             </Button>
-            <Button onClick={isCreating ? handleCreateEvent : handleUpdateEvent} disabled={isSaving} className="bg-lime-700 text-white hover:bg-lime-800">
+            <Button onClick={isCreating ? handleCreateEvent : handleUpdateEvent} disabled={isSaving} className={btnSolidCls}>
               {isCreating ? (isSaving ? "Saving..." : "Create") : "Save"}
             </Button>
           </DialogFooter>
@@ -1110,14 +1029,14 @@ function EventCard({
         </div>
         {isHovered && (
           <div className="absolute left-0 top-full z-50 mt-1 w-64 animate-in fade-in slide-in-from-top-2 duration-200">
-            <Card className="border-2 p-3 shadow-xl">
+            <Card className="border-2 border-[#4b6f27] bg-white p-3 text-[#4b6f27] shadow-xl">
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <h4 className="font-semibold text-sm leading-tight">{event.title}</h4>
                   <div className={cn("h-3 w-3 rounded-full flex-shrink-0", colorClasses.bg)} />
                 </div>
-                {event.description && <p className="text-xs text-muted-foreground line-clamp-2">{event.description}</p>}
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                {event.description && <p className="text-xs text-[#4b6f27]/70 line-clamp-2">{event.description}</p>}
+                <div className="flex items-center gap-1 text-xs text-[#4b6f27]/70">
                   <Clock className="h-3 w-3" />
                   <span>
                     {formatTime(event.startTime)} - {formatTime(event.endTime)}
@@ -1126,12 +1045,12 @@ function EventCard({
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {event.category && (
-                    <Badge variant="secondary" className="text-[10px] h-5">
+                    <Badge variant="secondary" className={cn(badgeSoftCls, "text-[10px] h-5")}>
                       {event.category}
                     </Badge>
                   )}
                   {event.tags?.map((tag) => (
-                    <Badge key={tag} variant="outline" className="text-[10px] h-5">
+                    <Badge key={tag} variant="outline" className={cn(badgeOutlineCls, "text-[10px] h-5")}>
                       {tag}
                     </Badge>
                   ))}
@@ -1169,12 +1088,12 @@ function EventCard({
         {isHovered && (
           <div className="mt-2 flex flex-wrap gap-1 animate-in fade-in slide-in-from-bottom-1 duration-200">
             {event.category && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className={cn(badgeSoftCls, "border-transparent bg-white text-xs text-[#4b6f27] hover:bg-white")}>
                 {event.category}
               </Badge>
             )}
             {event.tags?.map((tag) => (
-              <Badge key={tag} variant="outline" className="text-xs">
+              <Badge key={tag} variant="outline" className={cn(badgeOutlineCls, "border-white bg-transparent text-xs text-white")}>
                 {tag}
               </Badge>
             ))}
@@ -1206,15 +1125,15 @@ function EventCard({
       </div>
       {isHovered && (
         <div className="absolute left-0 top-full z-50 mt-1 w-72 animate-in fade-in slide-in-from-top-2 duration-200">
-          <Card className="border-2 p-4 shadow-xl">
+          <Card className="border-2 border-[#4b6f27] bg-white p-4 text-[#4b6f27] shadow-xl">
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <h4 className="font-semibold leading-tight">{event.title}</h4>
                 <div className={cn("h-4 w-4 rounded-full flex-shrink-0", colorClasses.bg)} />
               </div>
-              {event.description && <p className="text-sm text-muted-foreground">{event.description}</p>}
+              {event.description && <p className="text-sm text-[#4b6f27]/70">{event.description}</p>}
               <div className="space-y-1.5">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="flex items-center gap-2 text-xs text-[#4b6f27]/70">
                   <Clock className="h-3.5 w-3.5" />
                   <span>
                     {formatTime(event.startTime)} - {formatTime(event.endTime)}
@@ -1223,12 +1142,12 @@ function EventCard({
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {event.category && (
-                    <Badge variant="secondary" className="text-xs">
+                    <Badge variant="secondary" className={cn(badgeSoftCls, "text-xs")}>
                       {event.category}
                     </Badge>
                   )}
                   {event.tags?.map((tag) => (
-                    <Badge key={tag} variant="outline" className="text-xs">
+                    <Badge key={tag} variant="outline" className={cn(badgeOutlineCls, "text-xs")}>
                       {tag}
                     </Badge>
                   ))}
@@ -1285,10 +1204,10 @@ function MonthView({
   }
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-stone-200 bg-white shadow-sm">
-      <div className="grid grid-cols-7 border-b bg-stone-100 uppercase tracking-wide text-stone-600">
+    <Card className="overflow-hidden rounded-2xl border-[#4b6f27]/25 bg-white shadow-sm text-[#4b6f27]">
+      <div className="grid grid-cols-7 border-b border-[#4b6f27]/20 bg-[#4b6f27] uppercase tracking-wide text-white">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-          <div key={day} className="border-r p-2 text-center text-xs font-medium last:border-r-0 sm:text-sm">
+          <div key={day} className="border-r border-[#4b6f27]/20 p-2 text-center text-xs font-medium last:border-r-0 sm:text-sm">
             <span className="hidden sm:inline">{day}</span>
             <span className="sm:hidden">{day.charAt(0)}</span>
           </div>
@@ -1304,9 +1223,9 @@ function MonthView({
             <div
               key={index}
               className={cn(
-                "min-h-20 border-b border-r p-1 transition-colors last:border-r-0 sm:min-h-24 sm:p-2",
-                !isCurrentMonth && "bg-stone-50 text-stone-400",
-                "hover:bg-lime-50",
+                "min-h-20 border-b border-[#4b6f27]/20 border-r border-[#4b6f27]/20 p-1 transition-colors last:border-r-0 sm:min-h-24 sm:p-2",
+                !isCurrentMonth && "bg-white text-[#4b6f27]/40",
+                "hover:bg-[#4b6f27]/10",
               )}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => onDrop(day)}
@@ -1314,7 +1233,7 @@ function MonthView({
               <div
                 className={cn(
                   "mb-1 flex h-5 w-5 items-center justify-center rounded-full text-xs sm:h-6 sm:w-6 sm:text-sm",
-                  isToday && "bg-lime-700 text-white font-semibold",
+                  isToday && "bg-[#4b6f27] text-white font-semibold",
                 )}
               >
                 {day.getDate()}
@@ -1332,7 +1251,7 @@ function MonthView({
                   />
                 ))}
                 {dayEvents.length > 3 && (
-                  <div className="text-[10px] text-muted-foreground sm:text-xs">+{dayEvents.length - 3} more</div>
+                  <div className="text-[10px] text-[#4b6f27]/70 sm:text-xs">+{dayEvents.length - 3} more</div>
                 )}
               </div>
             </div>
@@ -1386,17 +1305,17 @@ function WeekView({
   }
 
   return (
-    <Card className="max-h-[36rem] overflow-auto rounded-2xl border-stone-200 bg-white shadow-sm">
-      <div className="sticky top-0 z-10 grid min-w-[720px] grid-cols-8 border-b bg-stone-100 text-stone-600">
-        <div className="border-r p-2 text-center text-xs font-medium sm:text-sm">Time</div>
+    <Card className="max-h-[36rem] overflow-auto rounded-2xl border-[#4b6f27]/25 bg-white shadow-sm text-[#4b6f27]">
+      <div className="sticky top-0 z-10 grid min-w-[720px] grid-cols-8 border-b border-[#4b6f27]/20 bg-[#4b6f27] text-white">
+        <div className="border-r border-[#4b6f27]/20 p-2 text-center text-xs font-medium sm:text-sm">Time</div>
         {weekDays.map((day) => (
           <div
             key={day.toISOString()}
-            className="border-r p-2 text-center text-xs font-medium last:border-r-0 sm:text-sm"
+            className="border-r border-[#4b6f27]/20 p-2 text-center text-xs font-medium last:border-r-0 sm:text-sm"
           >
             <div className="hidden sm:block">{day.toLocaleDateString("en-US", { weekday: "short" })}</div>
             <div className="sm:hidden">{day.toLocaleDateString("en-US", { weekday: "narrow" })}</div>
-            <div className="text-[10px] text-muted-foreground sm:text-xs">
+            <div className="text-[10px] text-white/80 sm:text-xs">
               {day.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
             </div>
           </div>
@@ -1406,7 +1325,7 @@ function WeekView({
         {hours.map((hour) => (
           <Fragment key={hour}>
             <div
-              className="border-b border-r p-1 text-[10px] text-muted-foreground sm:p-2 sm:text-xs"
+              className="border-b border-[#4b6f27]/20 border-r border-[#4b6f27]/20 p-1 text-[10px] text-[#4b6f27]/70 sm:p-2 sm:text-xs"
             >
               {hour.toString().padStart(2, "0")}:00
             </div>
@@ -1415,7 +1334,7 @@ function WeekView({
               return (
                 <div
                   key={`${day.toISOString()}-${hour}`}
-                  className="min-h-12 border-b border-r p-0.5 transition-colors hover:bg-lime-50 last:border-r-0 sm:min-h-16 sm:p-1"
+                  className="min-h-12 border-b border-[#4b6f27]/20 border-r border-[#4b6f27]/20 p-0.5 transition-colors hover:bg-[#4b6f27]/10 last:border-r-0 sm:min-h-16 sm:p-1"
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={() => onDrop(day, hour)}
                 >
@@ -1476,21 +1395,21 @@ function DayView({
   }
 
   return (
-    <Card className="max-h-[36rem] overflow-auto rounded-2xl border-stone-200 bg-white shadow-sm">
+    <Card className="max-h-[36rem] overflow-auto rounded-2xl border-[#4b6f27]/25 bg-white shadow-sm text-[#4b6f27]">
       <div className="space-y-0">
         {hours.map((hour) => {
           const hourEvents = getEventsForHour(hour)
           return (
             <div
               key={hour}
-              className="flex border-b last:border-b-0"
+              className="flex border-b border-[#4b6f27]/20 last:border-b-0"
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => onDrop(currentDate, hour)}
             >
-              <div className="w-14 flex-shrink-0 border-r p-2 text-xs text-muted-foreground sm:w-20 sm:p-3 sm:text-sm">
+              <div className="w-14 flex-shrink-0 border-r border-[#4b6f27]/20 p-2 text-xs text-[#4b6f27]/70 sm:w-20 sm:p-3 sm:text-sm">
                 {hour.toString().padStart(2, "0")}:00
               </div>
-              <div className="min-h-16 flex-1 p-1 transition-colors hover:bg-lime-50 sm:min-h-20 sm:p-2">
+              <div className="min-h-16 flex-1 p-1 transition-colors hover:bg-[#4b6f27]/10 sm:min-h-20 sm:p-2">
                 <div className="space-y-2">
                   {hourEvents.map((event) => (
                     <EventCard
@@ -1543,11 +1462,11 @@ function ListView({
   )
 
   return (
-    <Card className="rounded-2xl border-stone-200 bg-white p-4 shadow-sm sm:p-6">
+    <Card className="rounded-2xl border-[#4b6f27]/25 bg-white p-4 shadow-sm sm:p-6 text-[#4b6f27]">
       <div className="space-y-6">
         {Object.entries(groupedEvents).map(([date, dateEvents]) => (
           <div key={date} className="space-y-3">
-            <h3 className="font-serif text-sm font-semibold text-stone-700 sm:text-base">{date}</h3>
+            <h3 className="font-serif text-sm font-semibold text-[#4b6f27] sm:text-base">{date}</h3>
             <div className="space-y-2">
               {dateEvents.map((event) => {
                 const colorClasses = getColorClasses(event.color)
@@ -1555,31 +1474,31 @@ function ListView({
                   <div
                     key={event.id}
                     onClick={() => onEventClick(event)}
-                    className="group cursor-pointer rounded-xl border border-stone-200 bg-white p-3 transition-all hover:shadow-md hover:scale-[1.01] animate-in fade-in slide-in-from-bottom-2 duration-300 sm:p-4"
+                    className="group cursor-pointer rounded-xl border border-[#4b6f27]/25 bg-white p-3 transition-all hover:shadow-md hover:scale-[1.01] animate-in fade-in slide-in-from-bottom-2 duration-300 sm:p-4"
                   >
                     <div className="flex items-start gap-2 sm:gap-3">
                       <div className={cn("mt-1 h-2.5 w-2.5 rounded-full sm:h-3 sm:w-3", colorClasses.bg)} />
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                           <div className="min-w-0">
-                            <h4 className="font-semibold text-sm group-hover:text-lime-700 transition-colors sm:text-base truncate">
+                            <h4 className="font-semibold text-sm group-hover:underline sm:text-base truncate">
                               {event.title}
                             </h4>
                             {event.description && (
-                              <p className="mt-1 text-xs text-muted-foreground sm:text-sm line-clamp-2">
+                              <p className="mt-1 text-xs text-[#4b6f27]/70 sm:text-sm line-clamp-2">
                                 {event.description}
                               </p>
                             )}
                           </div>
                           <div className="flex flex-wrap gap-1">
                             {event.category && (
-                              <Badge variant="secondary" className="text-xs">
+                              <Badge variant="secondary" className={cn(badgeSoftCls, "text-xs")}>
                                 {event.category}
                               </Badge>
                             )}
                           </div>
                         </div>
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground sm:gap-4 sm:text-xs">
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-[#4b6f27]/70 sm:gap-4 sm:text-xs">
                           <div className="flex items-center gap-1">
                             <Clock className="h-3 w-3" />
                             {event.startTime.toLocaleTimeString("en-US", {
@@ -1595,7 +1514,7 @@ function ListView({
                           {event.tags && event.tags.length > 0 && (
                             <div className="flex flex-wrap gap-1">
                               {event.tags.map((tag) => (
-                                <Badge key={tag} variant="outline" className="text-[10px] h-4 sm:text-xs sm:h-5">
+                                <Badge key={tag} variant="outline" className={cn(badgeOutlineCls, "text-[10px] h-4 sm:text-xs sm:h-5")}>
                                   {tag}
                                 </Badge>
                               ))}
@@ -1611,7 +1530,7 @@ function ListView({
           </div>
         ))}
         {sortedEvents.length === 0 && (
-          <div className="py-12 text-center text-sm text-muted-foreground sm:text-base">No events found</div>
+          <div className="py-12 text-center text-sm text-[#4b6f27]/70 sm:text-base">No events found</div>
         )}
       </div>
     </Card>

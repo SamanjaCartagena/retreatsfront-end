@@ -19,7 +19,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import dayjs, { Dayjs } from 'dayjs';
 import stripe from 'stripe';
 import StripeCheckout from 'react-stripe-checkout';
-import { MapPin, Building2, CalendarDays, Camera, Pencil, Plane, Mail, ShieldCheck, Sparkles, Users, Leaf, ListChecks, Utensils, Check, X, BedDouble, ChevronDown, Coffee, Wifi, ExternalLink, Trash2, Upload } from 'lucide-react';
+import { MapPin, Building2, CalendarDays, Camera, Pencil, Plane, Mail, ShieldCheck, Sparkles, Users, Leaf, ListChecks, Utensils, Check, X, BedDouble, ChevronDown, Coffee, Wifi, ExternalLink, Trash2, Upload, Package as PackageIcon } from 'lucide-react';
 import { Input } from '../ui/input.js';
 import cards from '../../assets/cards.png'
 import visa from '../../assets/VISA-logo.png'
@@ -236,6 +236,31 @@ function RoomCard({ n, images, onImageClick, showPerNight, perNight, total, curr
           )}
         </div>
       </div>
+    </article>
+  );
+}
+
+function PackageCard({ name, price, currency, description, children }: any) {
+  const hasPrice = Number(price) > 0;
+  return (
+    <article className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <h3 className="min-w-0 break-words font-serif text-2xl text-stone-900">{name}</h3>
+        <div className="text-right">
+          {hasPrice ? (
+            <>
+              <p className="font-serif text-3xl text-stone-900">
+                ${fmt(price)} <span className="font-sans text-sm text-stone-500">{currency}</span>
+              </p>
+              <p className="text-xs text-stone-500">for this package</p>
+            </>
+          ) : (
+            <p className="text-sm text-stone-500">Inquire for pricing</p>
+          )}
+        </div>
+      </div>
+      {description && <ExpandableText className="mt-4">{description}</ExpandableText>}
+      {children && <div className="mt-5 flex flex-wrap items-center gap-4">{children}</div>}
     </article>
   );
 }
@@ -563,6 +588,20 @@ function RetreatDetails() {
 
    const [openSomething5, setOpenSomething5] = useState(false)
 
+  /***Room6 */
+    const [imageListRoom6, setImageListRoom6] = useState([])
+    const [priceRoom6, setPriceRoom6] = useState(0.0)
+    const [room6Exists, setRoom6Exists] = useState(false)
+    const [totalPriceRoom6, setTotalPriceRoom6] = useState(0.0)
+    const [includesRoom6Breakfast, setIncludesRoom6Breakfast] = useState("")
+    const [accommodation6, setAccommodation6] = useState("")
+    const [includesWifiRoom6, setIncludesWifiRoom6] = useState(false)
+    const [pricePerNightRoom6, setPricePerNightRoom6] = useState(false)
+    const [openSomething6, setOpenSomething6] = useState(false)
+
+  /***Packages 1-6: only the ones the host switched on */
+    const [packages, setPackages] = useState<any[]>([])
+
     const [read, setRead] = useState(false)
     const [imageIndex, setImageIndex] = useState(0)
    
@@ -588,6 +627,7 @@ function RetreatDetails() {
           email: bookRetreat.email || token?.email || guestEmail,
           price: option.amount,
           packageNumber: option.packageNumber,
+          optionType: option.optionType,
           packageName: option.label,
           isDeposit: option.isDeposit,
           currency: currency,
@@ -995,6 +1035,10 @@ const passImageUrl5=(i)=>{
   setImageIndex(i)
   setOpenSomething5(true)
 }
+const passImageUrl6=(i)=>{
+  setImageIndex(i)
+  setOpenSomething6(true)
+}
 const readMore =()=>{
   setRead(!setRead)
 }
@@ -1325,6 +1369,27 @@ useEffect(()=>{
             setHost6LastName(doc.data().host6LastName)
             setAboutHost6(doc.data().aboutHost6)
 
+            setRoom6Exists(doc.data().room6Exists)
+            setAccommodation6(doc.data().accommodation6)
+            setPriceRoom6(doc.data().priceRoom6)
+            setTotalPriceRoom6(doc.data().totalPriceRoom6)
+            setIncludesRoom6Breakfast(doc.data().includesRoom6Breakfast)
+            setIncludesWifiRoom6(doc.data().includesWifiRoom6)
+            setPricePerNightRoom6(doc.data().pricePerNightRoom6)
+
+            const retreatData = doc.data()
+            setPackages(
+              [1, 2, 3, 4, 5, 6]
+                .map((n) => ({
+                  n,
+                  exists: retreatData[`package${n}Exists`],
+                  name: retreatData[`nameOfPackage${n}`] || `Package ${n}`,
+                  price: retreatData[`priceOfPackage${n}`],
+                  description: retreatData[`descriptionOfPackage${n}`],
+                }))
+                .filter((pkg) => pkg.exists)
+            )
+
 
 
             setBookRetreat({
@@ -1367,6 +1432,7 @@ useEffect(()=>{
             const imageListRefHost6 = ref(storage, `/retreatimages/host6/${retreatId}`)
             const imageListRefRoom5 = ref(storage, `/retreatimages/room5/${retreatId}`)
             const imageListRefChef = ref(storage, `/retreatimages/chef/${retreatId}`)
+            const imageListRefRoom6 = ref(storage, `/retreatimages/room6/${retreatId}`)
 
 
           listAll(imageListRef).then((res)=>{
@@ -1465,6 +1531,13 @@ useEffect(()=>{
                               });
                             });
                           });
+                          listAll(imageListRefRoom6).then((res)=>{
+                            res.items.forEach((item)=>{
+                              getDownloadURL(item).then((url)=>{
+                                setImageListRoom6((prev)=>[...prev, url]);
+                              });
+                            });
+                          });
                         },[hostId])
 
   /* ------------------------- Derived values for display ------------------------ */
@@ -1490,13 +1563,14 @@ useEffect(()=>{
     { n: 3, exists: room3Exists, images: imageListRoom3, open: passImageUrl3, showPerNight: pricePerNightRoom3, perNight: priceRoom3, total: totalPriceRoom3, description: accommodation3, breakfast: includesRoom3Breakfast, wifi: includesWifiRoom3, link: '' },
     { n: 4, exists: room4Exists, images: imageListRoom4, open: passImageUrl4, showPerNight: pricePerNightRoom4, perNight: priceRoom4, total: totalPriceRoom4, description: accommodation4, breakfast: includesRoom4Breakfast, wifi: includesWifiRoom4, link: '' },
     { n: 5, exists: room5Exists, images: imageListRoom5, open: passImageUrl5, showPerNight: pricePerNightRoom5, perNight: priceRoom5, total: totalPriceRoom5, description: accommodation5, breakfast: includesRoom5Breakfast, wifi: includesWifiRoom5, link: '' },
+    { n: 6, exists: room6Exists, images: imageListRoom6, open: passImageUrl6, showPerNight: pricePerNightRoom6, perNight: priceRoom6, total: totalPriceRoom6, description: accommodation6, breakfast: includesRoom6Breakfast, wifi: includesWifiRoom6, link: '' },
   ].filter((r) => r.exists);
 
   /* --------------------- What the client can buy from the card -------------------- */
   const [selectedOption, setSelectedOption] = useState('deposit');
   const bookingOptions = [
     ...(Number(deposit) > 0
-      ? [{ id: 'deposit', label: 'Deposit only', sub: 'Reserve your spot now', amount: Number(deposit), packageNumber: null, isDeposit: true }]
+      ? [{ id: 'deposit', label: 'Deposit only', sub: 'Reserve your spot now', amount: Number(deposit), packageNumber: null, isDeposit: true, optionType: 'deposit' }]
       : []),
     ...rooms.map((r) => ({
       id: `room${r.n}`,
@@ -1505,7 +1579,20 @@ useEffect(()=>{
       amount: Number(r.total) || 0,
       packageNumber: r.n,
       isDeposit: false,
+      optionType: 'room',
     })),
+    // Packages can be bought here once they have a price; ones without a price are inquiry-only.
+    ...packages
+      .filter((pkg) => Number(pkg.price) > 0)
+      .map((pkg) => ({
+        id: `package${pkg.n}`,
+        label: pkg.name,
+        sub: pkg.description,
+        amount: Number(pkg.price),
+        packageNumber: pkg.n,
+        isDeposit: false,
+        optionType: 'package',
+      })),
   ];
   const selected = bookingOptions.find((o) => o.id === selectedOption) ?? bookingOptions[0];
 
@@ -1550,6 +1637,9 @@ useEffect(()=>{
       </ImageModal>
       <ImageModal isOpen={openSomething5} >
         <ImageSlider slides={imageListRoom5} index={imageIndex} closeSlider={()=>setOpenSomething5(false)}/>
+      </ImageModal>
+      <ImageModal isOpen={openSomething6} >
+        <ImageSlider slides={imageListRoom6} index={imageIndex} closeSlider={()=>setOpenSomething6(false)}/>
       </ImageModal>
 
       {/* -------------------------------- Edit modal -------------------------------- */}
@@ -1925,7 +2015,9 @@ useEffect(()=>{
                     <Button className={`w-full py-6 text-base ${btnPrimary}`}>
                       {selected.isDeposit
                         ? `Pay $${fmt(selected.amount)} deposit`
-                        : `Book Package ${selected.packageNumber} · $${fmt(selected.amount)}`}
+                        : selected.optionType === 'package'
+                          ? `Book ${shortText(selected.label, 24)} · $${fmt(selected.amount)}`
+                          : `Book Package ${selected.packageNumber} · $${fmt(selected.amount)}`}
                     </Button>
                   </StripeCheckout>
                 )}
@@ -2076,6 +2168,39 @@ useEffect(()=>{
                 </div>
               </dl>
             </Section>
+
+            {packages.length > 0 && (
+              <div className="space-y-5">
+                <h2 className="flex items-center gap-2.5 pt-4 font-serif text-3xl text-stone-900">
+                  <PackageIcon className="h-6 w-6 text-lime-700" aria-hidden="true" /> Packages
+                </h2>
+                {packages.map((pkg) => (
+                  <PackageCard
+                    key={pkg.n}
+                    name={pkg.name}
+                    price={pkg.price}
+                    currency={currency}
+                    description={pkg.description}
+                  >
+                    {Number(pkg.price) > 0 ? (
+                      <StripeCheckout
+                        stripeKey={STRIPE_KEY}
+                        token={(token) => makePayment(token, bookingOptions.find((o) => o.id === `package${pkg.n}`))}
+                        name='Retreats Around The World'
+                        description={`${pkg.name} – ${retreatName}`}
+                        amount={Math.round(Number(pkg.price)*100)}
+                      >
+                        <Button className={`px-8 ${btnPrimary}`}>Book this package</Button>
+                      </StripeCheckout>
+                    ) : (
+                      <Button className={`px-8 ${btnOutline}`} onClick={()=>setInquiryModal(true)}>
+                        <Mail className="mr-1.5 h-4 w-4" aria-hidden="true" /> Inquire
+                      </Button>
+                    )}
+                  </PackageCard>
+                ))}
+              </div>
+            )}
 
             {rooms.length > 0 && (
               <div className="space-y-5">
