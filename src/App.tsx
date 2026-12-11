@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import {Header} from "@/components/Header"
 import Guest from "@/components/Guest"
 import Host from "@/components/hosts/Host"
+import Communities from "@/components/communities/Communities"
 import {Footer} from "@/components/Footer"
 import RetreatCenters from "@/components/centers/RetreatCenters";
 import NotFound from "./pages/NotFound";
@@ -22,7 +23,6 @@ import GuideSignUp from "@/components/guides/GuideSignUp";
 import Airways from "@/components/Airways";
 import Success from "@/components/Success";
 import Guests from "./components/guests/Guests";
-import Jobs from './jobs/Job'
 import ListAnEvent from './components/events/ListAnEvent'
 import RetreatCenterDetails from "@/components/centers/RetreatCenterDetails";
 import AdminPage from "@/components/admin/AdminPage"
@@ -32,7 +32,10 @@ import Events from "./components/events/Events";
 import Sanctuaries from "./components/sanctuaries/Sanctuaries";
 import Mentor  from "./components/courses/Courses";
 import Spas from "./components/sanctuaries/Spas";
+import CourseDetails from "./components/courses/CourseDetails";
 import ListACourse from "./components/courses/ListACourse";
+import CommunityRoom from "./components/communities/CommunityRoom";
+import Jobs from './components/Jobs'
 import RetreatCentersForSale from "./components/sanctuaries/RetreatCentersForSale";
 const queryClient = new QueryClient();
 const App = () => (
@@ -49,19 +52,21 @@ const App = () => (
           <Route path="/retreatcenterdetails/:id" element={<RetreatCenterDetails/>}/>
           <Route path="/guests" element={<Guests/>}/>
           <Route path="/spas" element={<Spas/>}/>
+          <Route path="/courses/:id" element={<CourseDetails />} />
           {/***Host Account */}
           <Route path="/host" element={<Host/>}/>
           <Route path="/hosts" element={<Hosts/>}/>
           <Route path="/sanctuaries/retreatcentersforsale" element={<RetreatCentersForSale/>}/>
           <Route path="/host/:id" element={<ProfileDetails/>}/>
-
+          <Route path="/jobs" element={<Jobs/>}/>
           {/**Guide Account */}
           <Route path="/guides" element={<Guides/>}/>
           <Route path="/guidedetails/:id" element={<GuideDetails/>}/>
           <Route path="/guidesignup" element={<GuideSignUp/>}/>
           {/**List An Event */}
           <Route path="/listEvent/:userId" element={<ListAnEvent/>}/>
-
+          <Route path ="/communities" element={<Communities/>}/>
+          <Route path="/communities/:slug" element={<CommunityRoom />} />
                             {/**Admin Page */}
           <Route path="/adminpage/:userId/signupasHost" element={<SignUpAsHost/>}/>
           <Route path="/adminpage" element={<AdminPage/>}/>
@@ -85,7 +90,7 @@ const App = () => (
           
           <Route path="/guides/:id" element={<GuideDetails/>}/>
           <Route path="/adminpage/:userId/guidesignup" element={<GuideSignUp/>}/>
-          <Route path="/retreatdetails/:id" element={<RetreatDetails/>}/>
+          <Route path="/retreatdetails/:slug" element={<RetreatDetails/>}/>
           <Route path="/guides" element={<Guides/>}/>
           <Route path="/guidesignup" element={<GuideSignUp/>}/>
           <Route path="/airlines" element={<Airways/>}/>

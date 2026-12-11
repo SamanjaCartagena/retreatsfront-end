@@ -4,7 +4,7 @@ import * as React from "react";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
-import { ArrowRight, Mail, Phone } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import * as SeparatorPrimitive from "@radix-ui/react-separator";
 import * as d3 from "d3";
@@ -680,7 +680,7 @@ const FormDots = React.forwardRef<
           <div
             className={cn(
               "absolute inset-0 bg-repeat",
-              "text-neutral-400 dark:text-white/20",
+              "text-neutral-400",
             )}
             style={{
               backgroundImage:
@@ -759,7 +759,7 @@ export default function ContactWithGlobe({
   return (
     <section
       className={cn(
-        "relative w-full bg-zinc-50 dark:bg-zinc-950 overflow-hidden py-20",
+        "relative w-full bg-stone-50 overflow-hidden py-20",
         className,
       )}
     >
@@ -770,9 +770,9 @@ export default function ContactWithGlobe({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8, ease: smoothEase }}
-            className="inline-flex items-center px-4 py-1.5 rounded-full bg-lime-700/10 border border-lime-800/30"
+            className="inline-flex items-center px-4 py-1.5 rounded-full bg-lime-50 border border-lime-700/20"
           >
-            <span className="text-sm text-lime-500 font-medium">
+            <span className="text-sm text-lime-800 font-medium">
               {subtitle}
             </span>
           </motion.div>
@@ -782,7 +782,7 @@ export default function ContactWithGlobe({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.9, delay: 0.15, ease: smoothEase }}
-            className="text-4xl md:text-5xl lg:text-6xl font-bold text-zinc-900 dark:text-white"
+            className="text-4xl md:text-5xl lg:text-6xl font-bold text-stone-900"
           >
             {title}
           </motion.h2>
@@ -792,7 +792,7 @@ export default function ContactWithGlobe({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.9, delay: 0.3, ease: smoothEase }}
-            className="text-base text-zinc-500 dark:text-zinc-400 max-w-md"
+            className="text-base text-stone-600 leading-relaxed max-w-xl"
           >
             {description}
           </motion.p>
@@ -807,10 +807,10 @@ export default function ContactWithGlobe({
             className="flex flex-col gap-6"
           >
             <div className="flex flex-col gap-1">
-              <h3 className="text-xl font-semibold text-zinc-900 dark:text-white">
+              <h3 className="text-xl font-semibold text-stone-900">
                 Get in touch
               </h3>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed max-w-xs">
+              <p className="text-sm text-stone-500 leading-relaxed max-w-xs">
                 Reach out via any channel below. We typically reply within one
                 business day.
               </p>
@@ -829,17 +829,17 @@ export default function ContactWithGlobe({
                     delay: 0.3 + i * 0.1,
                     ease: smoothEase,
                   }}
-                  className="group flex items-center gap-3 w-fit text-sm text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors duration-200"
+                  className="group flex items-center gap-3 w-fit text-sm text-stone-700 hover:text-lime-800 transition-colors duration-200"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 group-hover:border-rose-300 dark:group-hover:border-rose-500/40 group-hover:bg-rose-50 dark:group-hover:bg-rose-500/10 flex items-center justify-center shrink-0 transition-all duration-200">
-                    <Icon className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 group-hover:text-rose-500 dark:group-hover:text-rose-400 transition-colors duration-200" />
+                  <div className="w-9 h-9 rounded-lg bg-white border border-stone-200 shadow-sm group-hover:border-lime-700/40 group-hover:bg-lime-50 flex items-center justify-center shrink-0 transition-all duration-200">
+                    <Icon className="w-4 h-4 text-lime-700 group-hover:text-lime-700 transition-colors duration-200" />
                   </div>
                   {label}
                 </motion.a>
               ))}
             </div>
 
-            <div className="relative overflow-hidden h-52">
+            <div className="relative overflow-hidden h-52 text-lime-800">
               <GlobeWireframe
                 className="w-full aspect-square max-w-full absolute top-0 left-0"
                 variant="wireframesolid"
@@ -848,7 +848,7 @@ export default function ContactWithGlobe({
                 strokeWidth={0.6}
                 graticuleOpacity={0.12}
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-zinc-50 dark:from-zinc-950 to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-stone-50 to-transparent" />
             </div>
           </motion.div>
 
@@ -859,13 +859,13 @@ export default function ContactWithGlobe({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 1.0, delay: 0.35, ease: smoothEase }}
-            className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 flex flex-col gap-5"
+            className="rounded-2xl bg-white shadow-xl ring-1 ring-stone-900/5 p-6 sm:p-8 flex flex-col gap-5"
           >
             <div>
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white mb-0.5">
+              <h3 className="text-lg font-semibold text-stone-900 mb-0.5">
                 Send a message
               </h3>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="text-sm text-stone-500">
                 Fill out the form and we'll get back to you promptly.
               </p>
             </div>
@@ -874,72 +874,75 @@ export default function ContactWithGlobe({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-semibold tracking-widest uppercase text-zinc-400 dark:text-zinc-500">
-                  Full Name
+                <label htmlFor="user_name" className="text-sm font-medium text-stone-700">
+                  Full name
                 </label>
                 <input
                   type="text"
+                  id="user_name"
                   name="user_name"
                   value={formData.user_name}
                   onChange={handleInputChange}
                   required
-                  placeholder="Full Name"
-                  className="w-full bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-zinc-800 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 outline-none focus:border-rose-400 dark:focus:border-rose-500/50 focus:ring-2 focus:ring-rose-500/10 transition-all duration-200"
+                  placeholder="Your name"
+                  className="w-full bg-white border border-stone-300 shadow-sm rounded-lg px-4 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 outline-none focus:border-lime-700 focus:ring-2 focus:ring-lime-700/20 transition-all duration-200"
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-semibold tracking-widest uppercase text-zinc-400 dark:text-zinc-500">
+                <label htmlFor="user_company" className="text-sm font-medium text-stone-700">
                   Company
                 </label>
                 <input
                   type="text"
+                  id="user_company"
                   name="user_company"
                   value={formData.user_company}
                   onChange={handleInputChange}
 
-                  placeholder="Company"
-                  className="w-full bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-zinc-800 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 outline-none focus:border-rose-400 dark:focus:border-rose-500/50 focus:ring-2 focus:ring-rose-500/10 transition-all duration-200"
+                  placeholder="Optional"
+                  className="w-full bg-white border border-stone-300 shadow-sm rounded-lg px-4 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 outline-none focus:border-lime-700 focus:ring-2 focus:ring-lime-700/20 transition-all duration-200"
                 />
               </div>
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-semibold tracking-widest uppercase text-zinc-400 dark:text-zinc-500">
-                Email Address
+              <label htmlFor="user_email" className="text-sm font-medium text-stone-700">
+                Email address
               </label>
               <input
                 type="email"
+                id="user_email"
                 name="user_email"
                 value={formData.user_email}
                 onChange={handleInputChange}
                 required
-                placeholder="samanja@retreatsaroundtheworld.net"
-                className="w-full bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-zinc-800 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 outline-none focus:border-rose-400 dark:focus:border-rose-500/50 focus:ring-2 focus:ring-rose-500/10 transition-all duration-200"
+                placeholder="you@example.com"
+                className="w-full bg-white border border-stone-300 shadow-sm rounded-lg px-4 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 outline-none focus:border-lime-700 focus:ring-2 focus:ring-lime-700/20 transition-all duration-200"
               />
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-semibold tracking-widest uppercase text-zinc-400 dark:text-zinc-500">
+              <label htmlFor="user_message" className="text-sm font-medium text-stone-700">
                 Message
               </label>
               <textarea
+                id="user_message"
                 name="user_message"
                 value={formData.user_message}
                 onChange={handleInputChange}
                 required
-                placeholder="Type your message here"
+                placeholder="Tell me about the retreat or event you have in mind"
                 rows={4}
-                className="w-full bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-800 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 outline-none focus:border-rose-400 dark:focus:border-rose-500/50 focus:ring-2 focus:ring-rose-500/10 resize-none transition-all duration-200"
+                className="w-full bg-white border border-stone-300 shadow-sm rounded-lg px-4 py-3 text-sm text-stone-800 placeholder:text-stone-400 outline-none focus:border-lime-700 focus:ring-2 focus:ring-lime-700/20 resize-none transition-all duration-200"
               />
             </div>
 
             <Button
               type="submit"
               disabled={isSending}
-              className="w-fit h-11 px-8 rounded-xl font-semibold text-sm bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-100 text-white dark:text-zinc-900 group disabled:opacity-60"
+              className="w-full sm:w-fit h-11 px-8 rounded-lg font-semibold text-sm bg-lime-700 hover:bg-lime-800 text-white shadow-sm disabled:opacity-60"
             >
-              {isSending ? "Sending..." : "Submit"}
-              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+              {isSending ? "Sending…" : "Send message"}
             </Button>
           </motion.form>
         </div>

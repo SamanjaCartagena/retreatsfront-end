@@ -12,25 +12,48 @@ import { Separator } from '../ui/separator.js';
 import ReactPaginate from 'react-paginate';
 
 // ---------------------------------------------------------------------------
-// Filter options. Values are exactly what the page used before.
+// Filter options
 // ---------------------------------------------------------------------------
-const TYPE_OPTIONS = [
-  ["Adventure", "Adventure"],
-  ["Art", "Art"],
-  ["Ayurveda", "Ayurveda"],
-  ["Detox", "Detox"],
-  ["Horse", "Horse Retreat"],
-  ["Men", "Men's Retreat"],
-  ["Meditation", "Meditation"],
-  ["Martial Arts", "Martial Arts"],
-  ["Spiritual", "Spiritual"],
-  ["Surfing", "Surfing"],
-  ["Vegan", "Vegan"],
-  ["yoga", "Yoga"],
-  ["Womens", "Women's Retreat"],
-  ["Writing", "Writing"],
+// Each line is: the value, the label people see, then the word-stems that
+// count as a match in a guide's specialties or profession. A guide who lists
+// "Yoga", "Yoga Teacher" or "Hatha yoga" all match the stem "yoga".
+// To add a type, add a line here; without stems, the value and label are used.
+const TYPE_OPTIONS: string[][] = [
+  ["Astrologer", "Astrologer", "astrolog"],
+  ["Chef", "Chef", "chef", "cook"],
+  ["Energy Healer", "Energy", "energy"],
+  ["Horse", "Horse Retreat", "horse", "equine"],
+  ["Hypnpotherapist", "Hypnotherapist", "hypno"],
+  ["Martial Arts Teacher", "Martial Arts", "martial"],
+  ["Massage Therapist", "Massage Therapist", "massage"],
+  ["Meditation Teacher", "Meditation", "meditat"],
+  ["Musician","Music Teacher","musi"],
+  ["Palmist", "Palmist", "palm"],
+  ["Photography", "Photography", "photo"],
+  ["Surfing Coach", "Surfing", "surf"],
+  ["Yoga Teacher", "Yoga", "yoga"],
 ];
 
+// Everything a guide has said about what they do, in lowercase.
+const guideTexts = (guide: any): string[] => {
+  const specialties =
+    typeof guide.guideSpecialty === "string"
+      ? [guide.guideSpecialty]
+      : Object.values(guide.guideSpecialty || {});
+  return [...specialties, guide.specialty, guide.guideProfession, guide.type1]
+    .flat()
+    .filter((text) => typeof text === "string" && text.trim() !== "")
+    .map((text) => (text as string).toLowerCase());
+};
+
+// True when the guide specialises in the selected type.
+const matchesType = (guide: any, selectedType: string) => {
+  const option = TYPE_OPTIONS.find(([value]) => value === selectedType);
+  if (!option) return true;
+  const [value, label, ...stems] = option;
+  const words = (stems.length > 0 ? stems : [value, label]).map((word) => word.toLowerCase());
+  return guideTexts(guide).some((text) => words.some((word) => text.includes(word)));
+};
 const COUNTRIES = [
   "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda",
   "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan", "Bahamas", "Bahrain",
@@ -127,95 +150,44 @@ export default function Guides() {
                   );
                 });
        }
+ const [loading, setLoading] = useState(true)
+
  useEffect(() => {
    window.scrollTo(0,0)
-      const fetchData = async () => {
+   let cancelled = false; // ignore an answer that arrives after the filters changed again
 
-      try {
-        const retreats = [];
-        // Reference the collection
-        if (selectedLocation === ""  && selectedType === "" ) {
-          const q = query(collection(db, "guides"));
-        const querySnapshot = await getDocs(q);
-        querySnapshot.forEach((doc) => {
-          console.log(doc.id, " => ", doc.data().name);
-          retreats.push({ ...doc.data() });
-        });
-        setListOfRetreats(retreats);
-        return;
+   const fetchData = async () => {
+     setLoading(true)
+     try {
+       // Location is filtered by Firestore. Type is filtered here, because a
+       // guide's specialties are a list and are worded differently per guide.
+       const guidesRef = collection(db, "guides");
+       const q = selectedLocation === ""
+         ? query(guidesRef)
+         : query(guidesRef, where("guideLocation", "==", selectedLocation));
+       const querySnapshot = await getDocs(q);
 
+       const guides = [];
+       querySnapshot.forEach((doc) => {
+         guides.push({ ...doc.data() });
+       });
 
-        }
-        else if ( selectedType === "" && selectedLocation !== "") {
-        setListOfRetreats([])
-        const retreats1 = [];
+       if (cancelled) return;
+       setListOfRetreats(
+         selectedType === "" ? guides : guides.filter((guide) => matchesType(guide, selectedType))
+       );
+     }
+     catch (err) {
+       console.error("Error fetching data: ", err);
+       if (!cancelled) setListOfRetreats([])
+     }
+     finally {
+       if (!cancelled) setLoading(false)
+     }
+   };
 
-
-
-
-     const q12 = await query(collection(db, "guides"), where("guideLocation", "==", selectedLocation));
-
-      getDocs(q12).then((querySnapshot) => {
-        querySnapshot.forEach((doc) => {
-          retreats1.push({ ...doc.data() });
-    }
-    );
-    setListOfRetreats(retreats1);
-  });
-
-
-}
-
-
-     else if (selectedLocation === "" && selectedType !== "" ) {
-      setListOfRetreats([])
-      const retreats2=[]
-          const q3 = await query(collection(db, "guides"), where("type1", "==", selectedType));
-        getDocs(q3).then((querySnapshot) => {
-        querySnapshot.forEach((doc) => {
-          console.log(doc.id, " => ", doc.data().name);
-          retreats2.push({ ...doc.data() });
-        });
-        setListOfRetreats(retreats2);
-      });
-    }
-    else if (selectedLocation !== ""  && selectedType !== "" ) {
-      setListOfRetreats([])
-      const retreats2=[]
-          const q3 = await query(collection(db, "guides"), where("type1", "==", selectedType), where("isDisplayed", "==", true), where("location","==",selectedLocation));
-        getDocs(q3).then((querySnapshot) => {
-        querySnapshot.forEach((doc) => {
-          console.log(doc.id, " => ", doc.data().name);
-          retreats2.push({ ...doc.data() });
-        });
-        setListOfRetreats(retreats2);
-      });
-    }
-     else if (selectedLocation !== "" && selectedType !== "" ) {
-      setListOfRetreats([])
-      const retreats2=[]
-          const q3 = await query(collection(db, "guides"), where("type1", "==", selectedType), where("location","==",selectedLocation));
-        getDocs(q3).then((querySnapshot) => {
-        querySnapshot.forEach((doc) => {
-          console.log(doc.id, " => ", doc.data().name);
-          retreats2.push({ ...doc.data() });
-        });
-        setListOfRetreats(retreats2);
-      });
-    }
-
-
-
-
-      }
-      catch (err) {
-        console.error("Error fetching data: ", err);
-      }
-    };
-
-    fetchData();
-
-
+   fetchData();
+   return () => { cancelled = true };
   }, [selectedLocation,  selectedType]);
     const [pageNumber, setPageNumber] = useState(0)
 
@@ -223,13 +195,13 @@ export default function Guides() {
   const pagesVisited = pageNumber * usersPerPage
 
   // -------------------------------------------------------------------------
-  // Everything above this line is unchanged. Only the markup below is new.
+  // Markup
   // -------------------------------------------------------------------------
   const displayRetreats = listOfRetreats.slice(pagesVisited, pagesVisited + usersPerPage)
   .map(guide => {
     const fullName = [guide.guideFirstName, guide.guideLastName].filter(Boolean).join(" ");
     const place = [guide.guideCity, guide.guideLocation].filter(Boolean).join(", ");
-    const specialties = Object.values(guide.guideSpecialty || {}).filter(Boolean) as string[];
+    const specialties = (typeof guide.guideSpecialty === "string" ? [guide.guideSpecialty] : Object.values(guide.guideSpecialty || {})).filter(Boolean) as string[];
 
     return (
       <Link
@@ -319,7 +291,7 @@ export default function Guides() {
         {/* Filters: overlaps the bottom of the hero */}
         <div className="relative z-10 mx-auto -mt-12 grid max-w-3xl gap-4 rounded-2xl bg-white p-5 shadow-xl sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div>
-            <label htmlFor="filter-type" className={filterLabelClass}>Type of retreat</label>
+            <label htmlFor="filter-type" className={filterLabelClass}>Type of Help</label>
             <select
               id="filter-type"
               className={selectClass}
@@ -358,7 +330,10 @@ export default function Guides() {
         </div>
 
         {/* Results */}
-        {listOfRetreats.length > 0 && (
+        {loading && (
+          <p className="mt-12 text-sm text-stone-600" role="status">Loading guides…</p>
+        )}
+        {!loading && listOfRetreats.length > 0 && (
           <p className="mt-12 text-sm text-stone-600">
             {listOfRetreats.length} {listOfRetreats.length === 1 ? "guide" : "guides"}
           </p>
@@ -368,7 +343,7 @@ export default function Guides() {
           {displayRetreats}
         </div>
 
-        {listOfRetreats.length === 0 && hasFilters && (
+        {!loading && listOfRetreats.length === 0 && hasFilters && (
           <div className="mx-auto mt-16 max-w-md text-center">
             <h2 className="font-serif text-2xl font-semibold text-lime-900">
               No guides match those filters

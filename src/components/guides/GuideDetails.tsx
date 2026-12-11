@@ -448,7 +448,7 @@ function GuideDetails() {
             <div className="mt-6 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label htmlFor="intro-video" className={labelClass}>
-                  Intro video (up to {MAX_VIDEO_MB} MB)
+                  Intro video (one only, up to {MAX_VIDEO_MB} MB)
                 </label>
                 <input
                   type="file"
@@ -458,6 +458,11 @@ function GuideDetails() {
                   disabled={videoProgress !== null}
                   onChange={(event)=>{setVideoError(""); setVideoUpload(event.target.files?.[0] ?? null)}}
                 />
+                <p className="mt-2 text-xs text-stone-500">
+                  {videoUrl
+                    ? "You have one intro video on your profile. Uploading another replaces it."
+                    : "You can have one intro video on your profile."}
+                </p>
                 <div className="mt-3 flex flex-wrap gap-3">
                   <Button onClick={uploadVideo} disabled={videoProgress !== null} className={primaryButton}>
                     {videoProgress !== null

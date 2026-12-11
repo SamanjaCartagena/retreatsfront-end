@@ -1,4 +1,3 @@
-
 import { Input } from "@/components/ui/input";
 import { List, Star, Tag, MapPin, DollarSign, ChevronDown, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
@@ -187,10 +186,14 @@ export function RetreatCard() {
   .map(retreat => {
     return(
            
-          <div key={retreat.id} className="min-w-0">
+          // Grid rows stretch every item to the tallest card in the row; the classes
+          // below pass that height down so each card fills it.
+          <div key={retreat.id} className="flex min-w-0 flex-col">
           
             <h2 className="mb-2 truncate px-1 font-serif text-lg font-semibold text-stone-900" title={retreat.name}>{retreat.name}</h2>
-               <PreviewCard image={retreat.pic1} title={retreat.name} type={retreat.type1} month={retreat.month} year={retreat.year} location={retreat.location} price={retreat.price} link={`/retreatdetails/${retreat.id}`}/>
+            <div className="flex-1 [&>*]:h-full">
+               <PreviewCard image={retreat.pic1} title={retreat.name} type={retreat.type1} month={retreat.month} year={retreat.year} location={retreat.location} price={retreat.price} link={`/retreatdetails/${retreat.slug}`}/>
+            </div>
          
     </div>
       
@@ -244,6 +247,7 @@ const changePage= ({selected}) => {
     <option value="Adventure">Adventure</option>
     <option value="Art">Art</option>
     <option value="Ayurveda">Ayurveda</option>
+    <option value="Ayahuasca">Ayahuasca</option>
     <option value="Breathwork">Breathwork</option>
         <option value="Chakras">Chakras</option>
         <option value="Camp">Camp</option>

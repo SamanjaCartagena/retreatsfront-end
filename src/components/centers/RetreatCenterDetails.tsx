@@ -1,21 +1,23 @@
-import React, { useRef } from 'react'
-import {useEffect, useState} from 'react'
-import { collection, query, getDocs, orderBy, limit, startAfter,  where, and, or, endBefore, limitToLast, addDoc, serverTimestamp} from 'firebase/firestore';
-import {db, storage} from '../../firebase.js';  
-import ImageModal from '../ImageModal.js';
-import {useParams} from 'react-router-dom';
-import ImageSlider from '../ImageSlider.js';
-import { Card } from '../ui/card.js';
-import { Button } from '../ui/button.js';
-import emailjs from '@emailjs/browser';
-import { useToast } from "@/hooks/use-toast";
-import { getDownloadURL, listAll, ref, StorageReference, deleteObject } from 'firebase/storage';
-import Modal from '../Modal.js';
-import { Input } from '../ui/input.js';
+import React, { useEffect, useRef, useState } from 'react';
+import { collection, query, getDocs, where, addDoc, serverTimestamp } from 'firebase/firestore';
+import { getDownloadURL, listAll, ref } from 'firebase/storage';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
+import { useParams } from 'react-router-dom';
+import emailjs from '@emailjs/browser';
 import dayjs from 'dayjs';
 import StripeCheckout from 'react-stripe-checkout';
-import { MapPin, Camera, Plane, Mail, ShieldCheck, Leaf, ListChecks, Utensils, Users, BedDouble, Check, ChevronDown, ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
+import {
+  MapPin, Camera, Plane, Mail, ShieldCheck, Leaf, ListChecks, Utensils, Users, BedDouble, Check,
+  ChevronDown, ChevronLeft, ChevronRight, CalendarDays,
+} from 'lucide-react';
+
+import { db, storage } from '../../firebase.js';
+import ImageModal from '../ImageModal.js';
+import ImageSlider from '../ImageSlider.js';
+import Modal from '../Modal.js';
+import { Button } from '../ui/button.js';
+import { Input } from '../ui/input.js';
+import { useToast } from '@/hooks/use-toast';
 
 /* -------------------------------------------------------------------------- */
 /*  Presentation helpers                                                       */
@@ -186,7 +188,8 @@ function AvailabilityCalendar({ bookedNights, checkIn, checkOut, onChange }: any
   );
 }
 
-function CenterRoomCard({ n, images, onImageClick, nightly, price, description, hasPackage, packagePrice, children }: any) {
+/* Card used for both rooms and packages. `pricing` is whatever should sit top-right. */
+function OfferCard({ label, images, onImageClick, pricing, description, children }: any) {
   const shown = images.slice(0, 2);
   const extra = images.length - shown.length;
   return (
@@ -196,7 +199,7 @@ function CenterRoomCard({ n, images, onImageClick, nightly, price, description, 
           {shown.map((url: string, i: number) => (
             <button
               type="button"
-              key={i}
+              key={url}
               onClick={() => onImageClick(i)}
               className={`group relative overflow-hidden bg-stone-200 ${shown.length > 1 ? 'aspect-[4/3]' : 'aspect-[16/9]'}`}
             >
@@ -216,18 +219,8 @@ function CenterRoomCard({ n, images, onImageClick, nightly, price, description, 
       )}
       <div className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-lime-700">Room {n} / Package {n}</p>
-          <div className="text-right">
-            {nightly && (
-              <p className="font-serif text-3xl text-stone-900">
-                ${fmt(price)} <span className="font-sans text-sm text-stone-500">/ night</span>
-              </p>
-            )}
-            {hasPackage && (
-              <p className="mt-1 text-sm text-stone-600">Package {n}: <strong className="text-stone-900">${fmt(packagePrice)}</strong></p>
-            )}
-            {!nightly && !hasPackage && <p className="text-sm text-stone-500">Inquire for pricing</p>}
-          </div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-lime-700">{label}</p>
+          <div className="text-right">{pricing}</div>
         </div>
         {description && <ExpandableText className="mt-4">{description}</ExpandableText>}
         {children && <div className="mt-5 flex flex-wrap items-center gap-3">{children}</div>}
@@ -236,122 +229,140 @@ function CenterRoomCard({ n, images, onImageClick, nightly, price, description, 
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Rooms & packages: reading them out of a center document                     */
+/* -------------------------------------------------------------------------- */
+
+interface RoomView {
+  /** Room number shown to guests and stored on bookings as `roomNumber`. */
+  n: number;
+  description: string;
+  nightly: boolean;
+  price: number;
+  images: string[];
+  /** Old listings only: a package price that was attached to this room. */
+  hasPackage: boolean;
+  packagePrice: number;
+}
+
+interface PackageView {
+  n: number;
+  description: string;
+  price: number;
+  images: string[];
+}
+
+/* Old listings stored rooms as flat fields: centerRoom1Exists, priceRoom1, ... */
+const LEGACY_SLOTS = 6;
+
+const toNumber = (v: any) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+const toImages = (v: any): string[] => (Array.isArray(v) ? v.filter((url) => typeof url === 'string') : []);
+
+/* New listings carry `rooms` / `packages` arrays of any length. */
+const usesLists = (data: any) => Array.isArray(data.rooms) || Array.isArray(data.packages);
+
+const buildRooms = (data: any): RoomView[] => {
+  if (usesLists(data)) {
+    return (Array.isArray(data.rooms) ? data.rooms : []).map((room: any, i: number) => ({
+      n: i + 1,
+      description: room?.about ?? '',
+      nightly: !!room?.chargesPerNight,
+      price: toNumber(room?.pricePerNight),
+      images: toImages(room?.images),
+      hasPackage: false,
+      packagePrice: 0,
+    }));
+  }
+
+  const list: RoomView[] = [];
+  for (let n = 1; n <= LEGACY_SLOTS; n += 1) {
+    if (!data[`centerRoom${n}Exists`]) continue;
+    list.push({
+      n,
+      description: data[`accommodation${n}`] ?? '',
+      nightly: !!data[`centerNightRoom${n}`],
+      price: toNumber(data[`priceRoom${n}`]),
+      images: [], // filled in from the room's storage folder after loading
+      hasPackage: !!data[`package${n}Exists`],
+      packagePrice: toNumber(data[`pricePackage${n}`]),
+    });
+  }
+  return list;
+};
+
+const buildPackages = (data: any): PackageView[] =>
+  (Array.isArray(data.packages) ? data.packages : []).map((pkg: any, i: number) => ({
+    n: i + 1,
+    description: pkg?.about ?? '',
+    price: toNumber(pkg?.price),
+    images: toImages(pkg?.images),
+  }));
+
+/* Download URLs of every file directly inside a storage folder. */
+const listFolderUrls = async (path: string): Promise<string[]> => {
+  const res = await listAll(ref(storage, path));
+  return Promise.all(res.items.map((item) => getDownloadURL(item)));
+};
+
 
 function RetreatCenterDetails() {
-  {  /***Retreat center information extraced from database */}
-    const [nameOfCenter, setNameOfCenter] = useState("");
-    const [location, setLocation] = useState('')
-    const [address, setAddress] = useState('')
-    const [kind, setKind] = useState('')
-    const [welcomeMessage, setWelcomeMessage] = useState('')
-    const [airport, setAirport] = useState('')
-    const [readMore1, setReadMore1] = useState(false)
-        const [readMore3, setReadMore3] = useState(false)
-    const [readMore4, setReadMore4] = useState(false)
-    const [readMore5, setReadMore5] = useState(false)
-    const [readMore2, setReadMore2] = useState(false)
+  const { id } = useParams();
+  const { toast } = useToast();
+  const auth = getAuth();
+  const form = useRef<any>(null);
 
-    const [inquiryModal, setInquiryModal] = useState(false)
-    const [price, setPrice] = useState(0.0)
-    const [airportPickup, setAirportPickup] = useState("")
-    const [openSomething, setOpenSomething] = useState(false)
-    const [openList, setOpenList] = useState(false)
-    const [openList1, setOpenList1] = useState(false)
-    const [openList2, setOpenList2] = useState(false)
-    const [openList3, setOpenList3] = useState(false)
-    const [openList4, setOpenList4] = useState(false)
-    const [openList5, setOpenList5] = useState(false)
-    const [centerRoom1Exists, setCenterRoom1Exists] = useState(false)
-    const [centerRoom2Exists, setCenterRoom2Exists] = useState(false)
-    const [centerRoom3Exists, setCenterRoom3Exists] = useState(false)
-    const [centerRoom4Exists, setCenterRoom4Exists] = useState(false)
-    const [centerRoom5Exists, setCenterRoom5Exists] = useState(false)
-    const [centerNightRoom1, setCenterNightRoom1] = useState(false)
-        const [centerNightRoom2, setCenterNightRoom2] = useState(false)
-        const [centerNightRoom3, setCenterNightRoom3] = useState(false)
-    const [centerNightRoom4, setCenterNightRoom4] = useState(false)
-        const [centerNightRoom5, setCenterNightRoom5] = useState(false)
-    /**Food Information */
-    const [foodInformation, setFoodInformation] = useState("")
-    const [dailySchedule, setDailySchedule] = useState("")
-    const [foodPicsList, setFoodPicsList] = useState([])
+  /* ------------------------- Retreat center information ------------------------- */
+  const [nameOfCenter, setNameOfCenter] = useState('');
+  const [location, setLocation] = useState('');
+  const [address, setAddress] = useState('');
+  const [kind, setKind] = useState('');
+  const [welcomeMessage, setWelcomeMessage] = useState('');
+  const [airport, setAirport] = useState('');
+  const [airportPickup, setAirportPickup] = useState('');
+  const [facilites, setFacilities] = useState('');
+  const [groupRateRoom, setGroupRateRoom] = useState('');
+  const [foodInformation, setFoodInformation] = useState('');
+  const [dailySchedule, setDailySchedule] = useState('');
+  const [centerId, setCenterId] = useState<any>('');
 
-    /**Packages */
-    const [package1Exists, setPackage1Exists] = useState(false)
-    const [package2Exists, setPackage2Exists] = useState(false)
-    const [package3Exists, setPackage3Exists] = useState(false)
-    const [package4Exists, setPackage4Exists] = useState(false)
-    const [package5Exists, setPackage5Exists] = useState(false)
-    const [pricePackage1, setPricePackage1] = useState(0.0)
-    const [pricePackage2, setPricePackage2] = useState(0.0)
-    const [pricePackage3, setPricePackage3] = useState(0.0)
-    const [pricePackage4, setPricePackage4] = useState(0.0)
-    const [pricePackage5, setPricePackage5] = useState(0.0)
+  /* ---------------------------------- Host ---------------------------------- */
+  const [hostId, setHostId] = useState('');
+  const [hostIsUser, setHostIsUser] = useState(false);
 
-    const [groupRateRoom, setGroupRateRoom] = useState("")
-    const [imageUrl, setImageUrl] = useState('')
-   {/**Host information */}
-    const [hostId, setHostId] = useState('')
-    {/**image information */}
-    const [openImageModal, setOpenImageModal] = useState(false)
-    const [imageList, setImageList] = useState([]);
-    const [photoIndex, setPhotoIndex] = useState(0);
-    const [photoIndex1, setPhotoIndex1] = useState(0)
-    const [hostIsUser, setHostIsUser] = useState(false)
-   { /***Rooms available */} 
-   {/***Room 1 */}
-        const [imageListRoom1, setImageListRoom1] = useState([])
-        const [accommodation1,setAccommodation1] = useState("")
-                const [priceRoom1, setPriceRoom1] = useState(0.0)
+  /* ----------------------- Rooms & packages (any number) ---------------------- */
+  const [rooms, setRooms] = useState<RoomView[]>([]);
+  const [packages, setPackages] = useState<PackageView[]>([]);
 
+  /* --------------------------------- Photos --------------------------------- */
+  const [imageList, setImageList] = useState<string[]>([]);
+  const [foodPicsList, setFoodPicsList] = useState<string[]>([]);
+  const [openList, setOpenList] = useState(false);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [imageIndex, setImageIndex] = useState(0);
+  // One shared viewer for every room and package, however many there are.
+  const [viewer, setViewer] = useState<{ open: boolean; slides: string[]; index: number }>({
+    open: false,
+    slides: [],
+    index: 0,
+  });
 
+  /* --------------------------------- Inquiry -------------------------------- */
+  const [inquiryModal, setInquiryModal] = useState(false);
+  const [formData, setFormData] = useState({
+    user_name: '',
+    user_email: '',
+    user_message: '',
+  });
 
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
 
-        const [imageListRoom2, setImageListRoom2] = useState([])
-        const [accommodation2,setAccommodation2] = useState("")
-        const [priceRoom2, setPriceRoom2] = useState(0.0)
-        const [imageListRoom3, setImageListRoom3] = useState([])
-        const [accommodation3,setAccommodation3] = useState("")
-        const [facilites, setFacilities] = useState("")
-        const [priceRoom3, setPriceRoom3] = useState(0.0)
-        const [imageIndex, setImageIndex] = useState(0)
-        
-    {/**Room 4 */}
-    const [imageListRoom4, setImageListRoom4] = useState([])
-    const [accommodation4, setAccommodation4] = useState("")
-    const [priceRoom4, setPriceRoom4] = useState(0.0)
-
-  {/**Room 5 */}
-  const [imageListRoom5, setImageListRoom5] = useState([])
-  const [accommodation5, setAccommodation5] = useState("")
-  const [priceRoom5, setPriceRoom5] = useState(0.0)
-
-
-
-
-        const form = useRef();
-        const auth=getAuth()
-    const [centerId, setCenterId] = useState('');
-            
-
-    
-    const [formData, setFormData] = useState({
-          user_name:"",
-          user_email:"",
-          user_message:""
-         })
- 
-       
-    
-    
-    const { toast } = useToast();
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
-      };
-  const pic="https://firebasestorage.googleapis.com/v0/b/retreats-fda52.firebasestorage.app/o/download.gif?alt=media&token=535e9111-7cfb-492b-af8b-e128b41472e5"
-    
-  const handleSubmit=(e: React.FormEvent)=>{
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     emailjs
@@ -360,198 +371,98 @@ function RetreatCenterDetails() {
       })
       .then(
         () => {
-
           console.log('SUCCESS!');
-          setInquiryModal(false)
+          setInquiryModal(false);
         },
         (error) => {
           console.log('FAILED...', error.text);
         },
       );
-          toast({
-      title: "Inquiry Submitted",
-      description: `Thank you for your interest in ${nameOfCenter} in ${location}. We will get back to you soon!` ,
+    toast({
+      title: 'Inquiry Submitted',
+      description: `Thank you for your interest in ${nameOfCenter} in ${location}. We will get back to you soon!`,
     });
-    // Reset form
-   
-                    }
-    const viewAllPhotos=(i)=>{
-      
-      setPhotoIndex(i)
-  setOpenList(true)
-  
-}
-const passImageUrl=(i)=>{
-  setPhotoIndex(i)
-  setOpenSomething(true)
-}
-const passImageUrl1=(i)=>{
-  setImageIndex(i)
-  setOpenList1(true)
-}
-const passImageUrl2=(i)=>{
-  setPhotoIndex(i)
-  setOpenList2(true)
-}
-const passImageUrl3=(i)=>{
-  setPhotoIndex(i)
-  setOpenList3(true)
-}
-const passImageUrl4=(i)=>{
-  setPhotoIndex(i)
-  setOpenList4(true)
-}
-const passImageUrl5=(i)=>{
-  setPhotoIndex(i)
-  setOpenList5(true)
-}
-     const params = useParams();
-    const id = params.id;
-    useEffect(() => {
-     window.scrollTo(0,0)
-     onAuthStateChanged(auth, (user) => {
-      if (user) {
-        const uid = user.uid;
-        if(uid === hostId){
-          setHostIsUser(true)
-        }
-      } else {
-        // User is signed out
-        // ...
-      }
-    });
-    
-    const q1 =query(collection(db, "centers"), where ("id", "==", id));
-              getDocs(q1).then((querySnapshot) => {
-             
-              const retreats: any[] = [];
-              querySnapshot.forEach((doc) => {
-                console.log(doc.id, " => ", doc.data().name);
-                retreats.push({ ...doc.data() });
-                setNameOfCenter(doc.data().retreatCenterName);
-                setLocation(doc.data().location)
-                setAddress(doc.data().address)
-                setKind(doc.data().kind)
-                setAirport(doc.data().nearestAirport)
-                setHostId(doc.data().hostId)
-                setCenterId(doc.data().centerId)
-                setPrice(doc.data().price)
-                setAirportPickup(doc.data().airportService)
-                setAccommodation1(doc.data().accommodation1)
-                setPriceRoom1(doc.data().priceRoom1)
-                setAccommodation2(doc.data().accommodation2)
-                setPriceRoom2(doc.data().priceRoom2)
-                setPriceRoom4(doc.data().priceRoom4)
-                setAccommodation3(doc.data().accommodation3)
-                setAccommodation4(doc.data().accommodation4)
-                setAccommodation5(doc.data().accommodation5)
-                setPriceRoom3(doc.data().priceRoom3)
-                setPriceRoom5(doc.data().priceRoom5)
-                setFacilities(doc.data().facilities)
-                setGroupRateRoom(doc.data().groupRateRoom)
-                setCenterRoom1Exists(doc.data().centerRoom1Exists)
-                setCenterRoom2Exists(doc.data().centerRoom2Exists)
-                setCenterRoom3Exists(doc.data().centerRoom3Exists)
-                setCenterRoom4Exists(doc.data().centerRoom4Exists)
-                setCenterRoom5Exists(doc.data().centerRoom5Exists)
-                setCenterNightRoom1(doc.data().centerNightRoom1)
-                setCenterNightRoom2(doc.data().centerNightRoom2)
-                setCenterNightRoom3(doc.data().centerNightRoom3)
-                setCenterNightRoom4(doc.data().centerNightRoom4)
-                setCenterNightRoom5(doc.data().centerNightRoom5)
-                setFoodInformation(doc.data().foodInformation)
-                setPackage1Exists(doc.data().package1Exists)
-                setPackage2Exists(doc.data().package2Exists)
-                setPackage3Exists(doc.data().package3Exists)
-                setPackage4Exists(doc.data().package4Exists)
-                setPackage5Exists(doc.data().package5Exists)
-                setPricePackage1(doc.data().pricePackage1)
-                setPricePackage2(doc.data().pricePackage2)
-                setPricePackage3(doc.data().pricePackage3)
-                setPricePackage4(doc.data().pricePackage4)
-                setPricePackage5(doc.data().pricePackage5)
-                setDailySchedule(doc.data().dailySchedule)
-                setWelcomeMessage(doc.data().welcomeMessage)
+  };
 
+  const viewAllPhotos = (i: number) => {
+    setPhotoIndex(i);
+    setOpenList(true);
+  };
 
-              
+  const openViewer = (slides: string[], index: number) => setViewer({ open: true, slides, index });
 
-              })
+  /* ------------------------------ Load the center ----------------------------- */
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    let cancelled = false;
 
+    const load = async () => {
+      const snapshot = await getDocs(query(collection(db, 'centers'), where('id', '==', id)));
+      if (cancelled || snapshot.empty) return;
+      const data = snapshot.docs[0].data();
+
+      setNameOfCenter(data.retreatCenterName ?? '');
+      setLocation(data.location ?? '');
+      setAddress(data.address ?? '');
+      setKind(data.kind ?? '');
+      setAirport(data.nearestAirport ?? '');
+      setAirportPickup(data.airportService ?? '');
+      setHostId(data.hostId ?? '');
+      setCenterId(data.centerId);
+      setFacilities(data.facilities ?? '');
+      setGroupRateRoom(data.groupRateRoom ?? '');
+      setFoodInformation(data.foodInformation ?? '');
+      setDailySchedule(data.dailySchedule ?? '');
+      setWelcomeMessage(data.welcomeMessage ?? '');
+      setFormData((prev) => ({
+        ...prev,
+        user_message: `Hello, I am interested in attending your retreat center called ${data.retreatCenterName ?? ''} in ${data.address ?? ''},${data.location ?? ''}. Please let me know if there is availability and any additional information I should know. Thank you!`,
+      }));
+
+      const roomList = buildRooms(data);
+      setRooms(roomList);
+      setPackages(buildPackages(data));
+
+      // Photos. Each list is replaced (not appended to), so nothing shows up twice.
+      const cid = data.centerId;
+      const logError = (error: any) => console.error('Could not load photos:', error);
+
+      listFolderUrls(`/centerImages/${cid}/`)
+        .then((urls) => { if (!cancelled) setImageList(urls); })
+        .catch(logError);
+
+      listFolderUrls(`/centerImages/food/${cid}/`)
+        .then((urls) => { if (!cancelled) setFoodPicsList(urls); })
+        .catch(logError);
+
+      // New listings keep each room's photos in the document. Old listings only have
+      // them in the room's storage folder, so fetch those here.
+      if (!usesLists(data)) {
+        roomList.forEach((room) => {
+          listFolderUrls(`/centerImages/room${room.n}/${cid}/`)
+            .then((urls) => {
+              if (cancelled) return;
+              setRooms((prev) => prev.map((r) => (r.n === room.n ? { ...r, images: urls } : r)));
             })
-                  setFormData({
-           user_name: "",
-    user_email: "",
-    user_message: `Hello, I am interested in attending your retreat center called ${nameOfCenter} in ${address},${location}. Please let me know if there is availability and any additional information I should know. Thank you!`,
-        })
-              const imageListRef = ref(storage, `/centerImages/${centerId}/`);
-              listAll(imageListRef).then((res)=>{
-                                          res.items.forEach((item)=>{
-                                            getDownloadURL(item).then((url)=>{
-                                              setImageList((prev)=>[...prev, url]);
-                                              
-                                            });
-                                          });
-                                        });
-                  
-                  const imageListRefRoom1 = ref(storage, `/centerImages/room1/${centerId}/`);
-                  listAll(imageListRefRoom1).then((res)=>{
-                                        res.items.forEach((item)=>{
-                                          getDownloadURL(item).then((url)=>{
-                                            setImageListRoom1((prev)=>[...prev, url]);
-                                            
-                                          });
-                                        });
-                                      });
-                  const imageListRefRoom2 = ref(storage, `/centerImages/room2/${centerId}/`);
-                  listAll(imageListRefRoom2).then((res)=>{
-                                        res.items.forEach((item)=>{
-                                          getDownloadURL(item).then((url)=>{
-                                            setImageListRoom2((prev)=>[...prev, url]);
-                                            
-                                          });
-                                        });
-                                      });
-                  const imageListRefRoom3 = ref(storage, `/centerImages/room3/${centerId}/`);
-                  listAll(imageListRefRoom3).then((res)=>{
-                                        res.items.forEach((item)=>{
-                                          getDownloadURL(item).then((url)=>{
-                                            setImageListRoom3((prev)=>[...prev, url]);
-                                            
-                                          });
-                                        });
-                                      });
-                 const imageListRefRoom4 = ref(storage, `/centerImages/room4/${centerId}/`);
-                  listAll(imageListRefRoom4).then((res)=>{
-                                        res.items.forEach((item)=>{
-                                          getDownloadURL(item).then((url)=>{
-                                            setImageListRoom4((prev)=>[...prev, url]);
-                                            
-                                          });
-                                        });
-                                      });
-                const imageListRefRoom5 = ref(storage, `/centerImages/room5/${centerId}/`);
-                  listAll(imageListRefRoom5).then((res)=>{
-                                        res.items.forEach((item)=>{
-                                          getDownloadURL(item).then((url)=>{
-                                            setImageListRoom5((prev)=>[...prev, url]);
-                                            
-                                          });
-                                        });
-                                      });
+            .catch(logError);
+        });
+      }
+    };
 
-                  const imageListFood = ref(storage, `/centerImages/food/${centerId}/`);
-                  listAll(imageListFood).then((res)=>{
-                                        res.items.forEach((item)=>{
-                                          getDownloadURL(item).then((url)=>{
-                                            setFoodPicsList((prev)=>[...prev, url]);
-                                            
-                                          });
-                                        });
-                                      });
+    load().catch((error) => console.error('Could not load the retreat center:', error));
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
+  // Is the signed-in visitor the host of this center?
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setHostIsUser(!!user && !!hostId && user.uid === hostId);
+    });
+    return unsubscribe;
+  }, [hostId]);
 
-}, [id, centerId])
 
   /* --------------------------- Booking & availability --------------------------- */
   const [openFood, setOpenFood] = useState(false)
@@ -579,13 +490,6 @@ const passImageUrl5=(i)=>{
       });
   }, [centerId])
 
-  const rooms = [
-    { n: 1, exists: centerRoom1Exists, images: imageListRoom1, open: passImageUrl1, nightly: centerNightRoom1, price: priceRoom1, description: accommodation1, hasPackage: package1Exists, packagePrice: pricePackage1 },
-    { n: 2, exists: centerRoom2Exists, images: imageListRoom2, open: passImageUrl2, nightly: centerNightRoom2, price: priceRoom2, description: accommodation2, hasPackage: package2Exists, packagePrice: pricePackage2 },
-    { n: 3, exists: centerRoom3Exists, images: imageListRoom3, open: passImageUrl3, nightly: centerNightRoom3, price: priceRoom3, description: accommodation3, hasPackage: package3Exists, packagePrice: pricePackage3 },
-    { n: 4, exists: centerRoom4Exists, images: imageListRoom4, open: passImageUrl4, nightly: centerNightRoom4, price: priceRoom4, description: accommodation4, hasPackage: package4Exists, packagePrice: pricePackage4 },
-    { n: 5, exists: centerRoom5Exists, images: imageListRoom5, open: passImageUrl5, nightly: centerNightRoom5, price: priceRoom5, description: accommodation5, hasPackage: package5Exists, packagePrice: pricePackage5 },
-  ].filter((r) => r.exists);
 
   // Only rooms with a nightly price can be booked by date; the rest stay "inquire".
   const bookable = rooms.filter((r) => r.nightly && Number(r.price) > 0);
@@ -716,20 +620,13 @@ const passImageUrl5=(i)=>{
       <ImageModal isOpen={openFood} >
         <ImageSlider slides={foodPicsList} index={imageIndex} closeSlider={()=>setOpenFood(false)}/>
       </ImageModal>
-      <ImageModal isOpen={openList1} >
-        <ImageSlider slides={imageListRoom1} index={imageIndex} closeSlider={()=>setOpenList1(false)}/>
-      </ImageModal>
-      <ImageModal isOpen={openList2} >
-        <ImageSlider slides={imageListRoom2} index={photoIndex} closeSlider={()=>setOpenList2(false)} />
-      </ImageModal>
-      <ImageModal isOpen={openList3} >
-        <ImageSlider slides={imageListRoom3} index={photoIndex} closeSlider={()=>setOpenList3(false)} />
-      </ImageModal>
-      <ImageModal isOpen={openList4} >
-        <ImageSlider slides={imageListRoom4} index={photoIndex} closeSlider={()=>setOpenList4(false)} />
-      </ImageModal>
-      <ImageModal isOpen={openList5} >
-        <ImageSlider slides={imageListRoom5} index={photoIndex} closeSlider={()=>setOpenList5(false)}/>
+      {/* Rooms and packages all share this one viewer. */}
+      <ImageModal isOpen={viewer.open} >
+        <ImageSlider
+          slides={viewer.slides}
+          index={viewer.index}
+          closeSlider={() => setViewer((prev) => ({ ...prev, open: false }))}
+        />
       </ImageModal>
 
       {/* ================================== Page ================================== */}
@@ -813,7 +710,7 @@ const passImageUrl5=(i)=>{
 
                   <div className="mt-5 min-w-0" role="radiogroup" aria-label="Choose a room">
                     <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-stone-500">Room</p>
-                    <div className="space-y-2">
+                    <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
                       {bookable.map((r) => {
                         const active = selectedRoom.n === r.n;
                         return (
@@ -986,33 +883,71 @@ const passImageUrl5=(i)=>{
               </dl>
             </Section>
 
-            {rooms.length > 0 && (
+            {(rooms.length > 0 || packages.length > 0) && (
               <div className="space-y-5">
                 <h2 className="flex items-center gap-2.5 pt-4 font-serif text-3xl text-stone-900">
                   <BedDouble className="h-6 w-6 text-lime-700" aria-hidden="true" /> Rooms &amp; packages
                 </h2>
-                {rooms.map((r) => (
-                  <CenterRoomCard
-                    key={r.n}
-                    n={r.n}
-                    images={r.images}
-                    onImageClick={r.open}
-                    nightly={r.nightly}
-                    price={r.price}
-                    description={r.description}
-                    hasPackage={r.hasPackage}
-                    packagePrice={r.packagePrice}
+
+                {rooms.map((r) => {
+                  const showNightly = r.nightly && r.price > 0;
+                  return (
+                    <OfferCard
+                      key={`room-${r.n}`}
+                      label={r.hasPackage ? `Room ${r.n} / Package ${r.n}` : `Room ${r.n}`}
+                      images={r.images}
+                      onImageClick={(i: number) => openViewer(r.images, i)}
+                      description={r.description}
+                      pricing={
+                        <>
+                          {showNightly && (
+                            <p className="font-serif text-3xl text-stone-900">
+                              ${fmt(r.price)} <span className="font-sans text-sm text-stone-500">/ night</span>
+                            </p>
+                          )}
+                          {r.hasPackage && (
+                            <p className="mt-1 text-sm text-stone-600">
+                              Package {r.n}: <strong className="text-stone-900">${fmt(r.packagePrice)}</strong>
+                            </p>
+                          )}
+                          {!showNightly && !r.hasPackage && <p className="text-sm text-stone-500">Inquire for pricing</p>}
+                        </>
+                      }
+                    >
+                      {bookable.some((b) => b.n === r.n) ? (
+                        <Button className={`px-6 ${btnPrimary}`} onClick={() => chooseRoom(r.n, true)}>
+                          <CalendarDays className="mr-1.5 h-4 w-4" aria-hidden="true" /> Check availability
+                        </Button>
+                      ) : (
+                        <Button className={`px-6 ${btnOutline}`} onClick={()=>setInquiryModal(true)}>
+                          <Mail className="mr-1.5 h-4 w-4" aria-hidden="true" /> Inquire
+                        </Button>
+                      )}
+                    </OfferCard>
+                  );
+                })}
+
+                {packages.map((p) => (
+                  <OfferCard
+                    key={`package-${p.n}`}
+                    label={`Package ${p.n}`}
+                    images={p.images}
+                    onImageClick={(i: number) => openViewer(p.images, i)}
+                    description={p.description}
+                    pricing={
+                      p.price > 0 ? (
+                        <p className="font-serif text-3xl text-stone-900">
+                          ${fmt(p.price)} <span className="font-sans text-sm text-stone-500">/ package</span>
+                        </p>
+                      ) : (
+                        <p className="text-sm text-stone-500">Inquire for pricing</p>
+                      )
+                    }
                   >
-                    {bookable.some((b) => b.n === r.n) ? (
-                      <Button className={`px-6 ${btnPrimary}`} onClick={() => chooseRoom(r.n, true)}>
-                        <CalendarDays className="mr-1.5 h-4 w-4" aria-hidden="true" /> Check availability
-                      </Button>
-                    ) : (
-                      <Button className={`px-6 ${btnOutline}`} onClick={()=>setInquiryModal(true)}>
-                        <Mail className="mr-1.5 h-4 w-4" aria-hidden="true" /> Inquire
-                      </Button>
-                    )}
-                  </CenterRoomCard>
+                    <Button className={`px-6 ${btnOutline}`} onClick={()=>setInquiryModal(true)}>
+                      <Mail className="mr-1.5 h-4 w-4" aria-hidden="true" /> Inquire
+                    </Button>
+                  </OfferCard>
                 ))}
               </div>
             )}

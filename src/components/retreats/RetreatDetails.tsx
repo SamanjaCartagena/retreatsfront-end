@@ -394,7 +394,7 @@ function RoomEditor({ n, description, onDescription, perNight, onPerNight, total
 
 function RetreatDetails() {
      const params = useParams()
-     const id= params.id
+     const slug= params.slug
     const auth=getAuth()
      const [formData, setFormData] = useState({
       user_name:"",
@@ -627,6 +627,7 @@ function RetreatDetails() {
           email: bookRetreat.email || token?.email || guestEmail,
           price: option.amount,
           packageNumber: option.packageNumber,
+          roomNumber: option.roomNumber ?? null,
           optionType: option.optionType,
           packageName: option.label,
           isDeposit: option.isDeposit,
@@ -1266,7 +1267,7 @@ useEffect(()=>{
       );
     }
 
-          const q2 = query(collection(db, "retreats"),where('id','==',id));
+          const q2 = query(collection(db, "retreats"),where('slug','==',slug));
           getDocs(q2).then((querySnapshot) => {
          
           const retreats: any[] = [];
@@ -1567,7 +1568,11 @@ useEffect(()=>{
   ].filter((r) => r.exists);
 
   /* --------------------- What the client can buy from the card -------------------- */
-  const [selectedOption, setSelectedOption] = useState('deposit');
+  // The client builds a booking from one room and/or one package.
+  // undefined = nothing picked yet (use the default), null = "none" picked on purpose.
+  const [selectedRoom, setSelectedRoom] = useState<number | null | undefined>(undefined);
+  const [selectedPackage, setSelectedPackage] = useState<number | null | undefined>(undefined);
+  const [payDepositOnly, setPayDepositOnly] = useState(true);
   const bookingOptions = [
     ...(Number(deposit) > 0
       ? [{ id: 'deposit', label: 'Deposit only', sub: 'Reserve your spot now', amount: Number(deposit), packageNumber: null, isDeposit: true, optionType: 'deposit' }]
@@ -1594,7 +1599,65 @@ useEffect(()=>{
         optionType: 'package',
       })),
   ];
-  const selected = bookingOptions.find((o) => o.id === selectedOption) ?? bookingOptions[0];
+  const roomOptions = bookingOptions.filter((o) => o.optionType === 'room');
+  const packageOptions = bookingOptions.filter((o) => o.optionType === 'package');
+  const hasDeposit = Number(deposit) > 0;
+
+  // Defaults: the first room, and no package (or the first package when there are no rooms).
+  const chosenRoom =
+    selectedRoom === undefined
+      ? roomOptions[0]
+      : roomOptions.find((o) => o.packageNumber === selectedRoom);
+  const chosenPackage =
+    selectedPackage === undefined
+      ? (roomOptions.length === 0 ? packageOptions[0] : undefined)
+      : packageOptions.find((o) => o.packageNumber === selectedPackage);
+
+  // A room and a package together cost the room total plus the package price.
+  const fullAmount = (chosenRoom?.amount || 0) + (chosenPackage?.amount || 0);
+  const choiceLabel = [chosenRoom && `Room ${chosenRoom.packageNumber}`, chosenPackage?.label]
+    .filter(Boolean)
+    .join(' + ');
+  const depositMode = hasDeposit && payDepositOnly;
+
+  // What goes to Stripe and to the server when the client presses the main button.
+  const selected =
+    depositMode || fullAmount > 0
+      ? {
+          id: `${depositMode ? 'deposit' : 'full'}-room${chosenRoom?.packageNumber ?? 0}-package${chosenPackage?.packageNumber ?? 0}`,
+          label: choiceLabel || 'Deposit only',
+          amount: depositMode ? Number(deposit) : fullAmount,
+          packageNumber: chosenPackage?.packageNumber ?? chosenRoom?.packageNumber ?? null,
+          roomNumber: chosenRoom?.packageNumber ?? null,
+          isDeposit: depositMode,
+          optionType: depositMode ? 'deposit' : chosenRoom && chosenPackage ? 'combo' : chosenRoom ? 'room' : 'package',
+        }
+      : undefined;
+  const checkoutDescription = selected
+    ? [selected.isDeposit ? 'Deposit' : null, choiceLabel || null, retreatName].filter(Boolean).join(' – ')
+    : '';
+
+  const choiceRow = (group: string, key: string, active: boolean, onPick: () => void, label: string, sub?: any, priceText?: string) => (
+    <label
+      key={key}
+      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
+        active ? 'border-lime-700 bg-lime-50 ring-1 ring-lime-700' : 'border-stone-200 hover:border-stone-400'
+      }`}
+    >
+      <input
+        type="radio"
+        name={group}
+        className="mt-1 h-4 w-4 shrink-0 accent-lime-700"
+        checked={active}
+        onChange={onPick}
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium text-stone-900">{label}</span>
+        {sub && <span className="block break-words text-xs text-stone-500">{shortText(sub)}</span>}
+      </span>
+      {priceText && <strong className="whitespace-nowrap text-sm text-stone-900">{priceText}</strong>}
+    </label>
+  );
 
   return (
     <div className="min-h-screen w-full bg-stone-50 text-stone-800">
@@ -1964,36 +2027,91 @@ useEffect(()=>{
                 </div>
               }
 
-              {bookingOptions.length > 0 && (
-                <div className="mt-5 min-w-0" role="radiogroup" aria-label="Choose what to book">
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-stone-500">Choose what to book</p>
-                  <div className="space-y-2">
-                    {bookingOptions.map((o) => {
-                      const active = selected?.id === o.id;
-                      return (
-                        <label
-                          key={o.id}
-                          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
-                            active ? 'border-lime-700 bg-lime-50 ring-1 ring-lime-700' : 'border-stone-200 hover:border-stone-400'
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="booking-option"
-                            className="mt-1 h-4 w-4 shrink-0 accent-lime-700"
-                            checked={active}
-                            onChange={() => setSelectedOption(o.id)}
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-medium text-stone-900">{o.label}</span>
-                            {o.sub && <span className="block break-words text-xs text-stone-500">{shortText(o.sub)}</span>}
-                          </span>
-                          <strong className="whitespace-nowrap text-sm text-stone-900">${fmt(o.amount)}</strong>
-                        </label>
-                      );
-                    })}
+              {(roomOptions.length > 0 || packageOptions.length > 0) && (
+                <div className="mt-5 min-w-0 space-y-5">
+                  {roomOptions.length > 0 && (
+                    <fieldset className="min-w-0">
+                      <legend className="mb-2 text-xs font-semibold uppercase tracking-widest text-stone-500">
+                        {packageOptions.length > 0 ? '1. Choose your room' : 'Choose your room'}
+                      </legend>
+                      <div className="space-y-2">
+                        {roomOptions.map((o) =>
+                          choiceRow(
+                            'booking-room',
+                            o.id,
+                            chosenRoom?.id === o.id,
+                            () => setSelectedRoom(o.packageNumber),
+                            `Room ${o.packageNumber}`,
+                            o.sub,
+                            `$${fmt(o.amount)}`
+                          )
+                        )}
+                        {packageOptions.length > 0 &&
+                          choiceRow('booking-room', 'no-room', !chosenRoom, () => setSelectedRoom(null), 'No room', 'Book a package on its own')}
+                      </div>
+                    </fieldset>
+                  )}
+
+                  {packageOptions.length > 0 && (
+                    <fieldset className="min-w-0">
+                      <legend className="mb-2 text-xs font-semibold uppercase tracking-widest text-stone-500">
+                        {roomOptions.length > 0 ? '2. Add a package' : 'Choose your package'}
+                      </legend>
+                      <div className="space-y-2">
+                        {packageOptions.map((o) =>
+                          choiceRow(
+                            'booking-package',
+                            o.id,
+                            chosenPackage?.id === o.id,
+                            () => setSelectedPackage(o.packageNumber),
+                            o.label,
+                            o.sub,
+                            `${chosenRoom ? '+ ' : ''}$${fmt(o.amount)}`
+                          )
+                        )}
+                        {roomOptions.length > 0 &&
+                          choiceRow('booking-package', 'no-package', !chosenPackage, () => setSelectedPackage(null), 'No package', 'Book the room on its own')}
+                      </div>
+                    </fieldset>
+                  )}
+
+                  {/* Running total for what's been picked */}
+                  <div className="rounded-xl bg-stone-50 p-4 text-sm" aria-live="polite">
+                    {fullAmount > 0 ? (
+                      <dl className="space-y-1.5">
+                        {chosenRoom && (
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-stone-600">Room {chosenRoom.packageNumber}</dt>
+                            <dd className="whitespace-nowrap text-stone-900">${fmt(chosenRoom.amount)}</dd>
+                          </div>
+                        )}
+                        {chosenPackage && (
+                          <div className="flex justify-between gap-3">
+                            <dt className="min-w-0 break-words text-stone-600">{chosenPackage.label}</dt>
+                            <dd className="whitespace-nowrap text-stone-900">${fmt(chosenPackage.amount)}</dd>
+                          </div>
+                        )}
+                        <div className="flex justify-between gap-3 border-t border-stone-200 pt-2 font-semibold text-stone-900">
+                          <dt>Total</dt>
+                          <dd className="whitespace-nowrap">${fmt(fullAmount)} <span className="font-normal text-stone-500">{currency}</span></dd>
+                        </div>
+                      </dl>
+                    ) : (
+                      <p className="text-stone-600">Choose a room or a package to see your total.</p>
+                    )}
                   </div>
                 </div>
+              )}
+
+              {hasDeposit && (
+                <fieldset className="mt-5 min-w-0">
+                  <legend className="mb-2 text-xs font-semibold uppercase tracking-widest text-stone-500">How much to pay now</legend>
+                  <div className="space-y-2">
+                    {choiceRow('booking-pay', 'pay-deposit', depositMode, () => setPayDepositOnly(true), 'Deposit only', 'Reserve your spot now', `$${fmt(deposit)}`)}
+                    {fullAmount > 0 &&
+                      choiceRow('booking-pay', 'pay-full', !depositMode, () => setPayDepositOnly(false), 'Pay in full', choiceLabel, `$${fmt(fullAmount)}`)}
+                  </div>
+                </fieldset>
               )}
 
               {flightIncluded === "Yes" && (
@@ -2003,21 +2121,19 @@ useEffect(()=>{
               )}
 
               <div className="mt-6 flex flex-col gap-3">
-                {selected && (
+                {selected && selected.amount > 0 && (
                   <StripeCheckout
                     key={selected.id}
                     stripeKey={STRIPE_KEY}
                     token={(token) => makePayment(token, selected)}
                     name='Retreats Around The World'
-                    description={selected.isDeposit ? `Deposit – ${retreatName}` : `${selected.label} – ${retreatName}`}
+                    description={checkoutDescription}
                     amount={Math.round(selected.amount*100)}
                   >
-                    <Button className={`w-full py-6 text-base ${btnPrimary}`}>
+                    <Button className={`h-auto w-full whitespace-normal py-4 text-base ${btnPrimary}`}>
                       {selected.isDeposit
                         ? `Pay $${fmt(selected.amount)} deposit`
-                        : selected.optionType === 'package'
-                          ? `Book ${shortText(selected.label, 24)} · $${fmt(selected.amount)}`
-                          : `Book Package ${selected.packageNumber} · $${fmt(selected.amount)}`}
+                        : `Book ${shortText(selected.label, 28)} · $${fmt(selected.amount)}`}
                     </Button>
                   </StripeCheckout>
                 )}

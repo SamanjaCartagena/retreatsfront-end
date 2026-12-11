@@ -32,16 +32,10 @@ const HERO_NAV = [
   { label: 'Shop', href: 'https://zv3wng-ei.myshopify.com/' },
   { label: 'Courses', to: '/mentor' },
   { label: 'Events', to: '/spas' },
-  { label: 'Sports', to: '/hiking' },
-  {
-    label: 'Workout',
-    children: [
-      { label: 'Martial Arts', to: '/martial-arts' },
-      { label: 'Yoga', to: '/yoga' },
-      { label: 'Pilates', to: '/pilates' },
-      { label: 'Aqua Pilates', to: '/aqua-pilates' },
-    ],
-  },
+  { label: 'Communities', to: '/communities' },
+    { label: 'Jobs', to: '/jobs' },
+
+ 
 ];
 
 export function Hero() {
